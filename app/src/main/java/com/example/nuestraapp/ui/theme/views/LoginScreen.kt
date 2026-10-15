@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
+import com.example.nuestraapp.utils.correoValido
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,7 +47,7 @@ fun LoginScreen(navController: NavController,
             OutlinedTextField(
                 value = usuario,
                 onValueChange = {usuario = it},
-                label = {Text("Usuario")},
+                label = {Text("Correo")},
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -66,16 +67,15 @@ fun LoginScreen(navController: NavController,
             }
             Button(
                 onClick = {
-                    if (usuario.isBlank() || contraseña.isBlank()){
-                        error = "Ingresar Usuario y Contraseña"
-                    } else if (contraseña.length <4) {
-                        error = "La contraseña debe tener al menos 4 caracteres"
-                    }else if (appState.login(usuario.trim(),contraseña)){
-
-                        error = ""
-
-                    }else{
-                        error = "Usuario y/o Contraseña incorrectos"
+                    when {
+                        usuario.isBlank() || contraseña.isBlank() -> error = "Ingresar correo y contraseña"
+                        !correoValido(usuario) -> error = "El formato de correo no es válido"
+                        contraseña.length < 4 -> error = "La contraseña debe tener al menos 4 caracteres"
+                        appState.login(usuario.trim(), contraseña) -> {
+                            error = ""
+                            navController.navigate("menu") { popUpTo("login") { inclusive = true } }
+                        }
+                        else -> error = "Correo o contraseña incorrectos"
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

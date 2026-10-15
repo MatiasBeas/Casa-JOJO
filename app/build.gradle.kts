@@ -27,7 +27,6 @@ android {
         release {
             optimization {
                 enable = false
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
@@ -41,6 +40,8 @@ android {
 }
 
 dependencies {
+
+    implementation("androidx.compose.material:material-icons-core:1.7.8")
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

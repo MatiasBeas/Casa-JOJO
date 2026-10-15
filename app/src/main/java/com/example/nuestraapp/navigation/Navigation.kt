@@ -6,14 +6,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.ui.theme.views.LoginScreen
+import com.example.nuestraapp.ui.theme.views.MenuScreen
 import com.example.nuestraapp.ui.theme.views.RegistroScreen
+import com.example.nuestraapp.ui.theme.views.RestaurarContraseña
 
 @Composable
-fun AppNavigation(navController: NavHostController, appState : AppState){
-    NavHost(
-        navController = navController, startDestination = "login"
-    ){
-        composable("login") { LoginScreen(navController,appState) }
-        composable("registro") { RegistroScreen(navController,appState) }
+fun AppNavigation(navController: NavHostController, appState: AppState) {
+    NavHost(navController = navController, startDestination = "login") {
+        composable("login") { LoginScreen(navController, appState) }
+        composable("registro") { RegistroScreen(navController, appState) }
+        //composable("restaurar") { RestaurarContraseña(navController) }
+        composable("menu") { MenuScreen(navController, appState) }
     }
 }

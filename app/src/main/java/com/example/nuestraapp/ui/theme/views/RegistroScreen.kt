@@ -27,6 +27,9 @@ import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.utils.correoValido
 import com.example.nuestraapp.utils.validarNumero
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +51,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                 title = { Text("Registro de Usuario") },
                 navigationIcon = {
                     IconButton(onClick = {navController.popBackStack()}) {
-
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 }
             )

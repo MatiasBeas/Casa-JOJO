@@ -1,11 +1,7 @@
-package com.example.nuestraapp.ui.theme.theme
-
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFF44336)
-val PurpleGrey80 = Color(0xFF8BC34A)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF50A479)
-val PurpleGrey40 = Color(0xFFFF9800)
-val Pink40 = Color(0xFF7D5260)
+val Dorado = Color(0xFFF59E0B)
+val DoradoOscuro = Color(0xFFD97706)
+val Negro = Color(0xFF121212)
+val Superficie = Color(0xFF1E1E1E)
+val TextoClaro = Color(0xFFF2F0EA)

@@ -33,9 +33,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MyApp(appState: AppState) {
     val navController = rememberNavController()
-
-    MaterialTheme {
-        AppNavigation(navController,appState)
-    }
+    AppNavigation(navController, appState)
 }
 
