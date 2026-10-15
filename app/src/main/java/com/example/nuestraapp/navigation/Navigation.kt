@@ -8,14 +8,18 @@ import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.ui.theme.views.LoginScreen
 import com.example.nuestraapp.ui.theme.views.MenuScreen
 import com.example.nuestraapp.ui.theme.views.RegistroScreen
-import com.example.nuestraapp.ui.theme.views.RestaurarContraseña
+import RestaurarContraseña
+import com.example.nuestraapp.ui.theme.views.PedidoScreen
+import com.example.nuestraapp.ui.theme.views.SeguimientoScreen
 
 @Composable
 fun AppNavigation(navController: NavHostController, appState: AppState) {
     NavHost(navController = navController, startDestination = "login") {
         composable("login") { LoginScreen(navController, appState) }
         composable("registro") { RegistroScreen(navController, appState) }
-        //composable("restaurar") { RestaurarContraseña(navController) }
+        composable("restaurar") { RestaurarContraseña(navController) }
         composable("menu") { MenuScreen(navController, appState) }
+        composable("pedido") { PedidoScreen(navController, appState) }
+        composable("seguimiento") { SeguimientoScreen(navController, appState) }
     }
 }
