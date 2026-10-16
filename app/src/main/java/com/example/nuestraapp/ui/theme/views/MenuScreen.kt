@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.data.Seleccion
+import com.example.nuestraapp.utils.correoValido
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,4 +161,6 @@ fun MenuScreen(navController: NavController, appState: AppState) {
             }
         }
     }
+
+
 }
