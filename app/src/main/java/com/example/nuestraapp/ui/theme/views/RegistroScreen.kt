@@ -70,8 +70,6 @@ fun RegistroScreen(navController: NavController,appState: AppState){
             ) {
 
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Column(
@@ -157,7 +155,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             nombre = it
                             error = ""
                         },
-                        label = { Text("Nombre") },
+                        label = { Text("Ej: Juan Perez") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text
@@ -168,13 +166,18 @@ fun RegistroScreen(navController: NavController,appState: AppState){
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    Text(
+                        text = "Correo Electronico",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OutlinedTextField(
                         value = correo,
                         onValueChange = {
                             correo = it
                             error = ""
                         },
-                        label = { Text("Correo") },
+                        label = { Text("Ej: juanperez@correo.cl") },
                         singleLine = true,
                         visualTransformation =
                             PasswordVisualTransformation(),
@@ -183,6 +186,12 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Numero de telefono",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     OutlinedTextField(
                         value = numero,
@@ -190,7 +199,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             numero = it
                             error = ""
                         },
-                        label = { Text("Numero de telefono") },
+                        label = { Text(" Ej : +56 9 1234 5678") },
                         singleLine = true,
                         visualTransformation =
                             PasswordVisualTransformation(),
@@ -200,13 +209,20 @@ fun RegistroScreen(navController: NavController,appState: AppState){
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    Text(
+                        text = "Contraseña",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+
                     OutlinedTextField(
                         value = contraseña,
                         onValueChange = {
                             contraseña = it
                             error = ""
                         },
-                        label = { Text("Contraseña") },
+                        label = { Text("Ej: ....") },
                         singleLine = true,
                         visualTransformation =
                             PasswordVisualTransformation(),

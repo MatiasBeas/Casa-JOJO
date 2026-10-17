@@ -39,6 +39,7 @@ import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.text.style.TextAlign
 import com.example.nuestraapp.ui.theme.theme.GrisOscuro
 
 
@@ -80,12 +81,18 @@ fun LoginScreen(
                         .fillMaxWidth()
                         .background(
                             color = Superficie,
-                            shape = RoundedCornerShape(20.dp)
+                            shape = RoundedCornerShape(25.dp)
                         )
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
+                    Text(
+                        text = "Almuerzos caseros, listos a tu hora",
+                        color = TextoClaro,
+                        fontSize = 15.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth()
                             .background(Superficie),
@@ -136,16 +143,13 @@ fun LoginScreen(
                         }
                     }
 
-
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     Text(
-                        text = "Ingresa a tu cuenta para continuar",
-                        color = TextoClaro,
-                        fontSize = 13.sp
+                        text = "Correo",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
                     )
-
-                    Spacer(modifier = Modifier.height(24.dp))
 
                     OutlinedTextField(
                         value = correo,
@@ -153,7 +157,7 @@ fun LoginScreen(
                             correo = it
                             error = ""
                         },
-                        label = { Text("Correo") },
+                        label = { Text("Ingresa su correo electronico") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text
@@ -164,13 +168,19 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    Text(
+                        text = "Contraseña",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
                     OutlinedTextField(
                         value = contraseña,
                         onValueChange = {
                             contraseña = it
                             error = ""
                         },
-                        label = { Text("Contraseña") },
+                        label = { Text("Ingrese su contraseña") },
                         singleLine = true,
                         visualTransformation =
                             PasswordVisualTransformation(),
