@@ -1,21 +1,27 @@
 package com.example.nuestraapp.ui.theme.views
 
+import com.example.nuestraapp.ui.theme.theme.Dorado
+import com.example.nuestraapp.ui.theme.theme.Negro
+import com.example.nuestraapp.ui.theme.theme.Superficie
+import com.example.nuestraapp.ui.theme.theme.TextoClaro
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.*
 import androidx.compose.runtime.mutableStateOf
@@ -27,11 +33,14 @@ import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.utils.correoValido
 import com.example.nuestraapp.utils.validarNumero
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.example.nuestraapp.ui.theme.theme.GrisOscuro
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistroScreen(navController: NavController,appState: AppState){
     var nombre by remember { mutableStateOf("") }
@@ -39,94 +48,220 @@ fun RegistroScreen(navController: NavController,appState: AppState){
     var numero by remember { mutableStateOf("") }
     var contraseña by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-
+    var pestañaSeleccionada by remember {mutableStateOf("registro")}
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
-                title = { Text("Registro de Usuario") },
-                navigationIcon = {
-                    IconButton(onClick = {navController.popBackStack()}) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                }
-            )
-        }
-    ) {
-        padding ->
-        Column(
+        containerColor = Negro
+    ) { innerPadding ->
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center
+                .background(Negro)
+                .padding(innerPadding)
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center
         ) {
 
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = {nombre = it},
-                label = {Text("Nombre")},
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = correo,
-                onValueChange = {correo = it },
-                label = {Text("Correo")},
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = numero,
-                onValueChange = {numero = it},
-                label = {Text("Numero de telefono")},
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
 
-            OutlinedTextField(
-                value = contraseña,
-                onValueChange = {contraseña = it},
-                label = {Text("Contraseña")},
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
 
-            if(error.isNotEmpty()){
-                Text(error, color = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.height(8.dp))
-            }
-            Button(
-                onClick = {
-                    when{
-                        correo.isBlank() || contraseña.isBlank() || numero.isBlank()|| nombre.isBlank() ->
-                            error = "Todos los campos son obligatorios"
-                        contraseña.length < 4 ->
-                            error = "La contraseña debe tener al menos 4 caracteres"
-                        !validarNumero(numero)->
-                            error = "El numero telefonico no es valido"
-                        numero.length <= 11 ->
-                            error = "El numero telefonico debe tener al menos 12 digitos"
-                        !correoValido(correo)->
-                            error = "El formato de correo no es valido"
-                        !appState.registrarUsuario(correo.trim(),contraseña,numero,nombre) ->
-                            error = "El usuario ya existe"
-                        else -> {
-                            error = ""
-                            navController.popBackStack()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = Superficie,
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Superficie),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = {
+                                pestañaSeleccionada = "login"
+                                navController.navigate("login")
+                            },
+                            modifier = Modifier.weight(1f)
+                                .background(
+                                if(pestañaSeleccionada== "login")
+                                    GrisOscuro
+                                else
+                                    Superficie
+                            )
+                        ) {
+                            Text(
+                                text = "Iniciar sesión",
+                                color = if (pestañaSeleccionada == "login")
+                                    Dorado
+                                else TextoClaro
+                            )
+                        }
+
+                        VerticalDivider(
+                            modifier = Modifier.height(28.dp),
+                            color = TextoClaro
+                        )
+
+                        TextButton(
+                            onClick = {
+                                pestañaSeleccionada = "registro"
+
+                            },
+                            modifier = Modifier.weight(1f) .background(
+                                if(pestañaSeleccionada == "registro")
+                                    GrisOscuro
+                                else
+                                    Superficie
+                            )
+                        ) {
+                            Text(
+                                text = "Registrarse",
+                                color = if (pestañaSeleccionada == "registro")
+                                    Dorado else TextoClaro
+                            )
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Crear Cuenta")
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Ingresa a tus Datos para Registrar",
+                        color = TextoClaro,
+                        fontSize = 13.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Text(
+                        text = "Nombre",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = nombre,
+                        onValueChange = {
+                            nombre = it
+                            error = ""
+                        },
+                        label = { Text("Nombre") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = correo,
+                        onValueChange = {
+                            correo = it
+                            error = ""
+                        },
+                        label = { Text("Correo") },
+                        singleLine = true,
+                        visualTransformation =
+                            PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = numero,
+                        onValueChange = {
+                            numero = it
+                            error = ""
+                        },
+                        label = { Text("Numero de telefono") },
+                        singleLine = true,
+                        visualTransformation =
+                            PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = contraseña,
+                        onValueChange = {
+                            contraseña = it
+                            error = ""
+                        },
+                        label = { Text("Contraseña") },
+                        singleLine = true,
+                        visualTransformation =
+                            PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+
+                    Spacer(Modifier.height(12.dp))
+
+                    if (error.isNotEmpty()) {
+                        Text(error, color = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Button(
+                        onClick = {
+                            when {
+                                correo.isBlank() || contraseña.isBlank() || numero.isBlank() || nombre.isBlank() ->
+                                    error = "Todos los campos son obligatorios"
+
+                                contraseña.length < 4 ->
+                                    error = "La contraseña debe tener al menos 4 caracteres"
+
+                                !validarNumero(numero) ->
+                                    error = "El numero telefonico no es valido"
+
+                                numero.length <= 11 ->
+                                    error = "El numero telefonico debe tener al menos 12 digitos"
+
+                                !correoValido(correo) ->
+                                    error = "El formato de correo no es valido"
+
+                                !appState.registrarUsuario(
+                                    correo.trim(),
+                                    contraseña,
+                                    numero,
+                                    nombre
+                                ) ->
+                                    error = "El usuario ya existe"
+
+                                else -> {
+                                    error = ""
+                                    navController.popBackStack()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Crear Cuenta")
+
+                    }
+
+                }
             }
         }
+
     }
 }

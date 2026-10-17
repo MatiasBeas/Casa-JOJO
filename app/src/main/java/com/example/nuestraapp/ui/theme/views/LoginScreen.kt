@@ -1,10 +1,10 @@
 
 package com.example.nuestraapp.ui.theme.views
 
-import Dorado
-import Negro
-import Superficie
-import TextoClaro
+import com.example.nuestraapp.ui.theme.theme.Dorado
+import com.example.nuestraapp.ui.theme.theme.Negro
+import com.example.nuestraapp.ui.theme.theme.Superficie
+import com.example.nuestraapp.ui.theme.theme.TextoClaro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -38,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.VerticalDivider
+import com.example.nuestraapp.ui.theme.theme.GrisOscuro
 
 
 @Composable
@@ -48,6 +50,9 @@ fun LoginScreen(
     var correo by remember { mutableStateOf("") }
     var contraseña by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var pestañaSeleccionada by remember {mutableStateOf("login")}
+
+
 
     Scaffold(
         containerColor = Negro
@@ -68,21 +73,6 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.Center
             ) {
 
-                /* Text(
-                     text = "La Casa JoJo",
-                     color = Dorado,
-                     fontSize = 32.sp,
-                     fontWeight = FontWeight.Bold
-                 )*/
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                /*Text(
-                    text = "Tu almuerzo, a tu manera",
-                    color = TextoSecundario,
-                    fontSize = 14.sp
-                )*/
-
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Column(
@@ -96,12 +86,56 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
-                    Text(
-                        text = "Iniciar sesión",
-                        color = TextoClaro,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Superficie),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = {
+                                pestañaSeleccionada = "login"
+                            },
+                            modifier = Modifier.weight(1f)
+                                .background(
+                                    if(pestañaSeleccionada== "login")
+                                        GrisOscuro
+                                    else
+                                        Superficie
+                                )
+                        ) {
+                            Text(
+                                text = "Iniciar sesión",
+                                color = if (pestañaSeleccionada == "login")
+                                    Dorado else TextoClaro
+                            )
+                        }
+
+                        VerticalDivider(
+                            modifier = Modifier.height(28.dp),
+                            color = TextoClaro
+                        )
+
+                        TextButton(
+                            onClick = {
+                                pestañaSeleccionada = "registro"
+                                navController.navigate("registro")
+                            },
+                            modifier = Modifier.weight(1f)
+                                .background(
+                                    if(pestañaSeleccionada == "registro")
+                                    GrisOscuro
+                                    else
+                                    Superficie
+                                )
+                        ) {
+                            Text(
+                                text = "Registrarse",
+                                color = if (pestañaSeleccionada == "registro")
+                                    Dorado else TextoClaro
+                            )
+                        }
+                    }
+
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -153,9 +187,9 @@ fun LoginScreen(
                             fontSize = 13.sp
                         )
 
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
 
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
                             when {
@@ -218,23 +252,8 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "¿No tienes una cuenta?",
-                        color = TextoClaro,
-                        fontSize = 14.sp
-                    )
 
-                    TextButton(
-                        onClick = {
-                            navController.navigate("registro")
-                        }
-                    ) {
-                        Text(
-                            text = "Regístrate",
-                            color = Dorado,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+
                 }
             }
         }
