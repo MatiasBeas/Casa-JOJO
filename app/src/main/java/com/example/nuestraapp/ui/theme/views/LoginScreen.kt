@@ -41,6 +41,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.text.style.TextAlign
 import com.example.nuestraapp.ui.theme.theme.GrisOscuro
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import com.example.nuestraapp.R
 
 
 @Composable
@@ -73,6 +80,20 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                Image(
+                    painter = painterResource(
+                        id = R.drawable.unnamed
+                    ),
+                    contentDescription = "Logo de La Casa JoJo",
+                    modifier = Modifier.size(200.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Almuerzos caseros, listos a tu hora",
+                    color = TextoClaro,
+                    fontSize = 15.sp
+                )
 
                 Spacer(modifier = Modifier.height(32.dp))
 
@@ -86,30 +107,30 @@ fun LoginScreen(
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-
-                    Text(
-                        text = "Almuerzos caseros, listos a tu hora",
-                        color = TextoClaro,
-                        fontSize = 15.sp
-                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth()
-                            .background(Superficie),
-                        verticalAlignment = Alignment.CenterVertically
+                            .background(Superficie)
+                            .clip(shape = RoundedCornerShape(16.dp)),
+                        verticalAlignment = Alignment.CenterVertically,
+
                     ) {
                         TextButton(
                             onClick = {
                                 pestañaSeleccionada = "login"
+
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
                                 .background(
                                     if(pestañaSeleccionada== "login")
                                         GrisOscuro
                                     else
                                         Superficie
                                 )
+
                         ) {
+
                             Text(
                                 text = "Iniciar sesión",
                                 color = if (pestañaSeleccionada == "login")
@@ -133,7 +154,8 @@ fun LoginScreen(
                                     GrisOscuro
                                     else
                                     Superficie
-                                )
+                                ) ,
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(
                                 text = "Registrarse",
@@ -143,7 +165,7 @@ fun LoginScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = "Correo",
@@ -166,7 +188,7 @@ fun LoginScreen(
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = "Contraseña",
@@ -188,18 +210,8 @@ fun LoginScreen(
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
 
-                    if (error.isNotEmpty()) {
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 13.sp
-                        )
-
-
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = {
                             when {
@@ -246,17 +258,29 @@ fun LoginScreen(
                             fontSize = 16.sp
                         )
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (error.isNotEmpty()) {
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 13.sp
+                        )
 
+
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
 
                     TextButton(
                         onClick = {
-                            navController.navigate("restaurar contraseña")
-                        }
+                            navController.navigate("validar")
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "¿Olvidaste tu contraseña?",
-                            color = Dorado
+                            color = Dorado,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 

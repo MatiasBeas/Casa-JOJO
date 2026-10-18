@@ -11,13 +11,14 @@ import com.example.nuestraapp.ui.theme.views.RegistroScreen
 import com.example.nuestraapp.ui.theme.views.RestaurarContraseña
 import com.example.nuestraapp.ui.theme.views.PedidoScreen
 import com.example.nuestraapp.ui.theme.views.SeguimientoScreen
+import com.example.nuestraapp.ui.theme.views.ValidarCorreo
 
 @Composable
 fun AppNavigation(navController: NavHostController, appState: AppState) {
     NavHost(navController = navController, startDestination = "login") {
         composable("login") { LoginScreen(navController, appState) }
         composable("registro") { RegistroScreen(navController, appState) }
-        //composable("restaurar") { RestaurarContraseña(navController) }Agregar Ruta para restaurar contraseña
+        composable("validar") { ValidarCorreo(navController,appState) }
         composable("menu") { MenuScreen(navController, appState) }
         composable("pedido") { PedidoScreen(navController, appState) }
         composable("seguimiento") { SeguimientoScreen(navController, appState) }
