@@ -4,8 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,9 +14,16 @@ import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import java.util.Calendar
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.imePadding
 
 
 private const val VALIDAR_HORARIO = false
+// Horario de retiro permitido (el local atiende de 9:00 a 16:00)
+private const val RETIRO_DESDE = 12 * 60   // 12:00
+private const val RETIRO_HASTA = 16 * 60   // 16:00
+
+private fun minutos(h: Int, m: Int) = h * 60 + m
+private fun horaEnRango(h: Int, m: Int) = minutos(h, m) in RETIRO_DESDE..RETIRO_HASTA
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +31,7 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
     val sel = appState.seleccion
     val context = LocalContext.current
     var cantidad by remember { mutableStateOf(1) }
-    var hora by remember { mutableStateOf("13:00") }
+    var hora by remember { mutableStateOf("") }
     var notas by remember { mutableStateOf("") }
     var pago by remember { mutableStateOf("Efectivo al retirar") }
     var error by remember { mutableStateOf("") }
@@ -37,7 +42,12 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
             bottomBar = { BarraNavegacion(navController) }
         ) { p ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(p).padding(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(p)
+                    .imePadding()
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -82,12 +92,30 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                 onClick = {
                     android.app.TimePickerDialog(
                         context,
-                        { _, h, m -> hora = "%02d:%02d".format(h, m) },
+                        { _, h, m ->
+                            if (horaEnRango(h, m)) {
+                                hora = "%02d:%02d".format(h, m)
+                                error = ""
+                            } else {
+                                hora = ""
+                                error = "La hora de retiro debe estar entre 12:00 y 16:00 hrs"
+                            }
+                        },
                         13, 0, true
                     ).show()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Hora estimada de retiro: $hora") }
+            ) {
+                Text(
+                    if (hora.isEmpty()) "Elegir hora de retiro"
+                    else "Hora estimada de retiro: $hora"
+                )
+            }
+
+            Text(
+                "Horario de retiro: 12:00 a 16:00 hrs",
+                style = MaterialTheme.typography.bodySmall
+            )
 
             OutlinedTextField(
                 value = notas,
@@ -134,12 +162,30 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
 
             Button(
                 onClick = {
-                    val horaActual = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                    if (VALIDAR_HORARIO && horaActual >= 12) {
-                        error = "Lo sentimos, el horario límite para pedidos es hasta las 12:00 hrs"
-                    } else {
-                        appState.confirmarPedido(cantidad, hora, notas.trim(), pago)
-                        navController.navigate("seguimiento") { popUpTo("menu") }
+                    val ahora = Calendar.getInstance()
+                    val minutosAhora = ahora.get(Calendar.HOUR_OF_DAY) * 60 + ahora.get(Calendar.MINUTE)
+                    val partes = hora.split(":").mapNotNull { it.toIntOrNull() }
+                    val h = partes.getOrNull(0) ?: -1
+                    val m = partes.getOrNull(1) ?: 0
+
+                    when {
+                        hora.isEmpty() ->
+                            error = "Elige la hora de retiro"
+
+                        !horaEnRango(h, m) ->
+                            error = "La hora de retiro debe estar entre 12:00 y 16:00 hrs"
+
+                        VALIDAR_HORARIO && minutosAhora >= 12 * 60 ->
+                            error = "Lo sentimos, el horario límite para pedidos es hasta las 12:00 hrs"
+
+                        VALIDAR_HORARIO && minutos(h, m) < minutosAhora ->
+                            error = "La hora de retiro ya pasó"
+
+                        else -> {
+                            error = ""
+                            appState.confirmarPedido(cantidad, hora, notas.trim(), pago)
+                            navController.navigate("seguimiento") { popUpTo("menu") }
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

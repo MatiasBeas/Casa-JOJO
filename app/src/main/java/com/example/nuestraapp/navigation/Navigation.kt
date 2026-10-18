@@ -12,6 +12,7 @@ import com.example.nuestraapp.ui.theme.views.RestaurarContraseña
 import com.example.nuestraapp.ui.theme.views.PedidoScreen
 import com.example.nuestraapp.ui.theme.views.SeguimientoScreen
 import com.example.nuestraapp.ui.theme.views.ValidarCorreo
+import com.example.nuestraapp.ui.theme.views.OperadorScreen
 
 @Composable
 fun AppNavigation(navController: NavHostController, appState: AppState) {
@@ -19,8 +20,10 @@ fun AppNavigation(navController: NavHostController, appState: AppState) {
         composable("login") { LoginScreen(navController, appState) }
         composable("registro") { RegistroScreen(navController, appState) }
         composable("validar") { ValidarCorreo(navController,appState) }
+        composable("restaurar") { RestaurarContraseña(navController) }
         composable("menu") { MenuScreen(navController, appState) }
         composable("pedido") { PedidoScreen(navController, appState) }
         composable("seguimiento") { SeguimientoScreen(navController, appState) }
+        composable("operador") { OperadorScreen(navController, appState) }
     }
 }

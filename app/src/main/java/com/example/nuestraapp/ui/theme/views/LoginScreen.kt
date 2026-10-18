@@ -2,6 +2,7 @@
 package com.example.nuestraapp.ui.theme.views
 
 import androidx.compose.foundation.Image
+import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
 import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
@@ -46,7 +47,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import com.example.nuestraapp.R
-import com.example.nuestraapp.ui.theme.theme.GrisOscuro
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 
 
 @Composable
@@ -62,7 +66,8 @@ fun LoginScreen(
 
 
     Scaffold(
-        containerColor = Negro
+        containerColor = Negro,
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
 
         Box(
@@ -76,7 +81,9 @@ fun LoginScreen(
 
 
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -110,27 +117,24 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .background(Superficie)
-                            .clip(shape = RoundedCornerShape(16.dp)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Superficie),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
-                            onClick = {
-                                pestañaSeleccionada = "login"
-                            },
-                            modifier = Modifier.weight(1f)
+                            onClick = { pestañaSeleccionada = "login" },
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if(pestañaSeleccionada== "login")
-                                        GrisOscuro
-                                    else
-                                        Superficie
+                                    if (pestañaSeleccionada == "login") DoradoOscuro else Superficie
                                 )
                         ) {
                             Text(
                                 text = "Iniciar sesión",
-                                color = if (pestañaSeleccionada == "login")
-                                    Dorado else TextoClaro
+                                color = if (pestañaSeleccionada == "login") Negro else TextoClaro
                             )
                         }
 
@@ -144,18 +148,16 @@ fun LoginScreen(
                                 pestañaSeleccionada = "registro"
                                 navController.navigate("registro")
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if(pestañaSeleccionada == "registro")
-                                    GrisOscuro
-                                    else
-                                    Superficie
+                                    if (pestañaSeleccionada == "registro") DoradoOscuro else Superficie
                                 )
                         ) {
                             Text(
                                 text = "Registrarse",
-                                color = if (pestañaSeleccionada == "registro")
-                                    Dorado else TextoClaro
+                                color = if (pestañaSeleccionada == "registro") Negro else TextoClaro
                             )
                         }
                     }
@@ -177,7 +179,7 @@ fun LoginScreen(
                         placeholder = {Text("Ingrese su correo electronico")},
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text
+                            keyboardType = KeyboardType.Email
                         ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -199,6 +201,9 @@ fun LoginScreen(
                         },
                         placeholder = {Text("Ingrese su Contraseña")},
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
                         visualTransformation =
                             PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
@@ -236,10 +241,9 @@ fun LoginScreen(
                                     contraseña
                                 ) -> {
                                     error = ""
-
-                                    // Aquí conservamos tu lógica de acceso.
-                                    // La navegación al menú se añadirá
-                                    // según tu configuración actual.
+                                    navController.navigate(if (appState.esOperador) "operador" else "menu") {
+                                        popUpTo("login") { inclusive = true }
+                                    }
                                 }
 
                                 else -> {

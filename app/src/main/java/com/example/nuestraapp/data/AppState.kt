@@ -53,7 +53,11 @@ class AppState(private val db : AppDataBase) {
         ensaladaElegida = null
     }
     val pedidos = mutableStateListOf<Pedido>()
-    var pedidoActivo by mutableStateOf<Pedido?>(null)
+
+    // El pedido activo es el último pedido del usuario que aún no fue entregado.
+    // Así se actualiza solo cuando el operador cambia el estado.
+    val pedidoActivo: Pedido?
+        get() = pedidos.lastOrNull { it.cliente == usuarioActual?.nombre && it.estado != "Entregado" }
 
     fun confirmarPedido(cantidad: Int, hora: String, notas: String, pago: String) {
         val sel = seleccion ?: return
@@ -61,12 +65,11 @@ class AppState(private val db : AppDataBase) {
         val detalle = (if (sel.agregados.isEmpty()) "Sin agregados" else sel.agregados.joinToString(", ")) +
                 " · " + (sel.ensalada ?: "Sin ensalada")
         val pedido = Pedido(
-            id = pedidos.size + 1, cliente = usuarioActual?.nombre ?: "",
+            id = (pedidos.maxOfOrNull { it.id } ?: 100) + 1, cliente = usuarioActual?.nombre ?: "",
             plato = sel.plato, detalle = detalle, cantidad = cantidad,
             hora = hora, notas = notas, pago = pago, total = precio * cantidad
         )
         pedidos.add(pedido)
-        pedidoActivo = pedido
         limpiarSeleccion()
     }
 
@@ -94,15 +97,46 @@ class AppState(private val db : AppDataBase) {
     }
 
     fun login(correo: String,contraseña: String) : Boolean{
+        if (correo == CORREO_OPERADOR && contraseña == CLAVE_OPERADOR) {
+            usuarioActual = Usuario(correo, contraseña, "", "Operador")
+            return true
+        }
         val user =
             usuarios.find { it.email == correo && it.password== contraseña }?: return false
             usuarioActual = user
             return true
+
     }
 
     fun logOut(){
         usuarioActual = null
         limpiarSeleccion()
+    }
+
+    // Cuenta del operador (para el prototipo)
+    private val CORREO_OPERADOR = "operador@lacasajojo.cl"
+    private val CLAVE_OPERADOR = "jojo2026"
+
+    val esOperador: Boolean
+        get() = usuarioActual?.email == CORREO_OPERADOR
+
+    fun cambiarEstado(id: Int, estado: String) {
+        val i = pedidos.indexOfFirst { it.id == id }
+        if (i != -1) pedidos[i] = pedidos[i].copy(estado = estado)
+    }
+
+    fun cambiarPago(id: Int, pagado: Boolean) {
+        val i = pedidos.indexOfFirst { it.id == id }
+        if (i != -1) pedidos[i] = pedidos[i].copy(pagado = pagado)
+    }
+
+    fun alternarAgotado(nombre: String) {
+        val i = platos.indexOfFirst { it.nombre == nombre }
+        if (i != -1) {
+            val nuevo = platos[i].copy(agotado = !platos[i].agotado)
+            platos[i] = nuevo
+            if (nuevo.agotado && platoElegido == nombre) platoElegido = null
+        }
     }
 
 
