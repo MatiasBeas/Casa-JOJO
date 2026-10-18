@@ -39,7 +39,19 @@ class AppState(private val db : AppDataBase) {
     )
     val ensaladas = listOf("Mix de ensaladas")
 
-    var seleccion by mutableStateOf<Seleccion?>(null)
+    var platoElegido by mutableStateOf<String?>(null)
+    val agregadosElegidos = mutableStateListOf<String>()
+    var ensaladaElegida by mutableStateOf<String?>(null)
+
+    // El pedido se arma solo a medida que eliges en el menú
+    val seleccion: Seleccion?
+        get() = platoElegido?.let { Seleccion(it, agregadosElegidos.toList(), ensaladaElegida) }
+
+    fun limpiarSeleccion() {
+        platoElegido = null
+        agregadosElegidos.clear()
+        ensaladaElegida = null
+    }
     val pedidos = mutableStateListOf<Pedido>()
     var pedidoActivo by mutableStateOf<Pedido?>(null)
 
@@ -55,7 +67,7 @@ class AppState(private val db : AppDataBase) {
         )
         pedidos.add(pedido)
         pedidoActivo = pedido
-        seleccion = null
+        limpiarSeleccion()
     }
 
     var usuarioActual : Usuario? = null
@@ -90,6 +102,7 @@ class AppState(private val db : AppDataBase) {
 
     fun logOut(){
         usuarioActual = null
+        limpiarSeleccion()
     }
 
 

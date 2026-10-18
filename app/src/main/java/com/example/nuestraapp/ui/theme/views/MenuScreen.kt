@@ -17,9 +17,9 @@ import com.example.nuestraapp.utils.correoValido
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MenuScreen(navController: NavController, appState: AppState) {
-    var platoElegido by remember { mutableStateOf<String?>(null) }
-    val agregadosElegidos = remember { mutableStateListOf<String>() }
-    var ensalada by remember { mutableStateOf<String?>(null) }
+    val platoElegido = appState.platoElegido
+    val agregadosElegidos = appState.agregadosElegidos
+    val ensalada = appState.ensaladaElegida
     var mensaje by remember { mutableStateOf("") }
     var esError by remember { mutableStateOf(false) }
 
@@ -35,11 +35,24 @@ fun MenuScreen(navController: NavController, appState: AppState) {
         ) {
             item {
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    "Hola, ${appState.usuarioActual?.nombre ?: ""}",
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text("Menú del día", color = MaterialTheme.colorScheme.primary)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Hola, ${appState.usuarioActual?.nombre ?: ""}",
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                        Text(
+                            "Tu local de comida de confianza",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    LogoPequeno()
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("Menú del día", style = MaterialTheme.typography.titleMedium)
             }
 
             // Platos agrupados por precio
@@ -51,11 +64,15 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    Text(
+                        "Escoge tu menú de " + (if (precio == 4600) "\$4.600" else "\$4.800"),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
                 items(appState.platos.filter { it.precio == precio }) { plato ->
                     val elegido = platoElegido == plato.nombre
                     Card(
-                        onClick = { platoElegido = plato.nombre },
+                        onClick = { appState.platoElegido = plato.nombre },
                         enabled = !plato.agotado,
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -83,9 +100,13 @@ fun MenuScreen(navController: NavController, appState: AppState) {
             item {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Agregados de hoy (elige 1 ó 2)",
+                    "Agregados",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "Elige los agregados de hoy (1 ó 2)",
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
             items(appState.agregados) { agregado ->
@@ -121,7 +142,7 @@ fun MenuScreen(navController: NavController, appState: AppState) {
             }
             items(appState.ensaladas) { opcion ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { ensalada = opcion },
+                    modifier = Modifier.fillMaxWidth().clickable { appState.ensaladaElegida = opcion },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(selected = ensalada == opcion, onClick = null)
@@ -143,12 +164,10 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                 }
                 Button(
                     onClick = {
-                        val plato = platoElegido
-                        if (plato == null) {
+                        if (platoElegido == null) {
                             esError = true
                             mensaje = "Elige un plato de fondo"
                         } else {
-                            appState.seleccion = Seleccion(plato, agregadosElegidos.toList(), ensalada)
                             navController.navigate("pedido")
                         }
                     },
