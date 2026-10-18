@@ -1,6 +1,7 @@
 
 package com.example.nuestraapp.ui.theme.views
 
+import androidx.compose.foundation.Image
 import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
@@ -38,8 +39,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import com.example.nuestraapp.R
 import com.example.nuestraapp.ui.theme.theme.GrisOscuro
 
 
@@ -68,13 +74,28 @@ fun LoginScreen(
             contentAlignment = Alignment.Center
         ) {
 
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                Image(
+                    painter = painterResource(
+                        id = R.drawable.logo_jojo
+                    ),
+                    contentDescription = "Logo de La Casa JoJo",
+                    modifier = Modifier.size(200.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Almuerzos caseros, listos a tu hora",
+                    color = TextoClaro,
+                    fontSize = 15.sp
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Spacer(modifier = Modifier.height(32.dp))
 
                 Column(
                     modifier = Modifier
@@ -87,15 +108,11 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
-                    Text(
-                        text = "Almuerzos caseros, listos a tu hora",
-                        color = TextoClaro,
-                        fontSize = 15.sp
-                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth()
-                            .background(Superficie),
+                            .background(Superficie)
+                            .clip(shape = RoundedCornerShape(16.dp)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
@@ -150,14 +167,14 @@ fun LoginScreen(
                         textAlign = TextAlign.Start,
                         modifier = Modifier.fillMaxWidth()
                     )
-
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = correo,
                         onValueChange = {
                             correo = it
                             error = ""
                         },
-                        label = { Text("Ingresa su correo electronico") },
+                        placeholder = {Text("Ingrese su correo electronico")},
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text
@@ -173,14 +190,14 @@ fun LoginScreen(
                         textAlign = TextAlign.Start,
                         modifier = Modifier.fillMaxWidth()
                     )
-
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = contraseña,
                         onValueChange = {
                             contraseña = it
                             error = ""
                         },
-                        label = { Text("Ingrese su contraseña") },
+                        placeholder = {Text("Ingrese su Contraseña")},
                         singleLine = true,
                         visualTransformation =
                             PasswordVisualTransformation(),
@@ -251,7 +268,7 @@ fun LoginScreen(
 
                     TextButton(
                         onClick = {
-                            navController.navigate("restaurar contraseña")
+                            navController.navigate("validar")
                         }
                     ) {
                         Text(

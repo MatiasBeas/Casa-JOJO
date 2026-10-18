@@ -59,7 +59,7 @@ fun ValidarCorreo(navController: NavController, appState: AppState){
             ) {
                 Image(
                     painter = painterResource(
-                        id = R.drawable.unnamed
+                        id = R.drawable.logo_jojo
                     ),
                     contentDescription = "Logo de La Casa JoJo",
                     modifier = Modifier.size(200.dp),
@@ -107,7 +107,9 @@ fun ValidarCorreo(navController: NavController, appState: AppState){
                                 }
                             }
                         }
-                    ) { }
+                    ) {
+
+                    }
                     if (error.isNotEmpty()) {
                         Text(
                             text = error,
