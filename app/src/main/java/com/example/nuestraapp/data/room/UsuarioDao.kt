@@ -15,4 +15,15 @@ interface UsuarioDao{
 
     @Update
     suspend fun actualizar(usuario : UsuarioEntity)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM usuarios WHERE correo = :correo)")
+    suspend fun correoRegistrado(correo: String): Boolean
+
+
+    @Query("UPDATE usuarios SET contraseña = :nuevaContraseña WHERE correo = :correo")
+    suspend fun cambiarContraseña(
+        correo: String,
+        nuevaContraseña: String
+    ): Int
+
 }

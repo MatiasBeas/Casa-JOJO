@@ -86,7 +86,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         id = R.drawable.logo_jojo
                     ),
                     contentDescription = "Logo de La Casa JoJo",
-                    modifier = Modifier.size(200.dp),
+                    modifier = Modifier.size(150.dp),
                     contentScale = ContentScale.Fit
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -95,7 +95,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                     color = TextoClaro,
                     fontSize = 15.sp
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
 
                 Column(
@@ -266,10 +266,10 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
-
+                    Spacer(modifier = Modifier.height(8.dp))
                     if (error.isNotEmpty()) {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(2.dp))
                     }
                     Button(
                         onClick = {

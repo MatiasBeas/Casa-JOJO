@@ -110,7 +110,7 @@ fun RestaurarContraseña(navController: NavController) {
                         correo = it
                         mensaje = ""
                     },
-                    label = { Text("Ej: juanperez@correo.cl") },
+                    placeholder = { Text("Ingresar Nueva contraseña") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email

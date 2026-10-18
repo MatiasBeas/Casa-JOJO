@@ -101,7 +101,7 @@ fun LoginScreen(
                     color = TextoClaro,
                     fontSize = 15.sp
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
 
                 Column(
@@ -228,7 +228,7 @@ fun LoginScreen(
                                 correo.isBlank() ||
                                         contraseña.isBlank() -> {
                                     error =
-                                        "Ingresa tu correo y contraseña"
+                                        "Campos obligatorios, por favor ingresa un correo y contraseña"
                                 }
 
                                 contraseña.length < 4 -> {
@@ -273,11 +273,14 @@ fun LoginScreen(
                     TextButton(
                         onClick = {
                             navController.navigate("validar")
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "¿Olvidaste tu contraseña?",
-                            color = Dorado
+                            color = Dorado,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 

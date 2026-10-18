@@ -160,4 +160,10 @@ class AppState(private val db : AppDataBase) {
     }
 
 
+    suspend fun validarCorreoRecuperacion(correo: String): Boolean {
+        return db.usuarioDao().correoRegistrado(correo.trim())
+    }
+
+
+
 }
