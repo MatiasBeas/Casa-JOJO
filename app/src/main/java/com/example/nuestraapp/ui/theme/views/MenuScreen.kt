@@ -23,7 +23,9 @@ fun MenuScreen(navController: NavController, appState: AppState) {
     var mensaje by remember { mutableStateOf("") }
     var esError by remember { mutableStateOf(false) }
 
-    Scaffold { padding ->
+    Scaffold(
+        bottomBar = { BarraNavegacion(navController) }
+    ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

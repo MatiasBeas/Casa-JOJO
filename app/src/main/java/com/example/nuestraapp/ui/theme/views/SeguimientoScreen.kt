@@ -13,7 +13,9 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
     val pedido = appState.pedidoActivo
     val estados = listOf("Recibido", "En Preparación", "Listo para Retiro", "Entregado")
 
-    Scaffold { padding ->
+    Scaffold(
+        bottomBar = { BarraNavegacion(navController) }
+    ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

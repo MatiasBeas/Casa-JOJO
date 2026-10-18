@@ -31,7 +31,9 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
     var error by remember { mutableStateOf("") }
 
     if (sel == null) {
-        Scaffold { p ->
+        Scaffold(
+            bottomBar = { BarraNavegacion(navController) }
+        ) { p ->
             Column(
                 Modifier.fillMaxSize().padding(p).padding(16.dp),
                 verticalArrangement = Arrangement.Center
@@ -47,6 +49,7 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
     val total = precio * cantidad
 
     Scaffold(
+        bottomBar = { BarraNavegacion(navController) },
         topBar = {
             TopAppBar(
                 title = { Text("Tu pedido") },
