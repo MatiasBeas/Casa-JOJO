@@ -40,7 +40,11 @@ import com.example.nuestraapp.data.AppState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.text.style.TextAlign
-import com.example.nuestraapp.ui.theme.theme.GrisOscuro
+import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.nuestraapp.R
 
 
 @Composable
@@ -76,6 +80,14 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
+                Image(
+                    painter = painterResource(id = R.drawable.logo_jojo),
+                    contentDescription = "Logo La Casa JoJo",
+                    modifier = Modifier.height(130.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -103,9 +115,10 @@ fun LoginScreen(
                                 pestañaSeleccionada = "login"
                             },
                             modifier = Modifier.weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if(pestañaSeleccionada== "login")
-                                        GrisOscuro
+                                        DoradoOscuro
                                     else
                                         Superficie
                                 )
@@ -113,7 +126,7 @@ fun LoginScreen(
                             Text(
                                 text = "Iniciar sesión",
                                 color = if (pestañaSeleccionada == "login")
-                                    Dorado else TextoClaro
+                                    Negro else TextoClaro
                             )
                         }
 
@@ -128,9 +141,10 @@ fun LoginScreen(
                                 navController.navigate("registro")
                             },
                             modifier = Modifier.weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if(pestañaSeleccionada == "registro")
-                                    GrisOscuro
+                                    DoradoOscuro
                                     else
                                     Superficie
                                 )
@@ -138,7 +152,7 @@ fun LoginScreen(
                             Text(
                                 text = "Registrarse",
                                 color = if (pestañaSeleccionada == "registro")
-                                    Dorado else TextoClaro
+                                    Negro else TextoClaro
                             )
                         }
                     }
@@ -219,10 +233,7 @@ fun LoginScreen(
                                     contraseña
                                 ) -> {
                                     error = ""
-
-                                    // Aquí conservamos tu lógica de acceso.
-                                    // La navegación al menú se añadirá
-                                    // según tu configuración actual.
+                                    navController.navigate("menu") { popUpTo("login") { inclusive = true } }
                                 }
 
                                 else -> {
@@ -243,7 +254,8 @@ fun LoginScreen(
                         Text(
                             text = "Iniciar sesión",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
+                            fontSize = 16.sp,
+
                         )
                     }
 
@@ -251,7 +263,7 @@ fun LoginScreen(
 
                     TextButton(
                         onClick = {
-                            navController.navigate("restaurar contraseña")
+                            navController.navigate("restaurar")
                         }
                     ) {
                         Text(

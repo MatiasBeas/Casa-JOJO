@@ -1,6 +1,5 @@
 package com.example.nuestraapp.ui.theme.views
 
-import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import com.example.nuestraapp.ui.theme.theme.TextoClaro
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -36,10 +34,16 @@ import com.example.nuestraapp.utils.validarNumero
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import com.example.nuestraapp.ui.theme.theme.GrisOscuro
+import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.nuestraapp.R
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 @Composable
 fun RegistroScreen(navController: NavController,appState: AppState){
@@ -47,8 +51,10 @@ fun RegistroScreen(navController: NavController,appState: AppState){
     var correo by remember { mutableStateOf("") }
     var numero by remember { mutableStateOf("") }
     var contraseña by remember { mutableStateOf("") }
+    var confirmarContraseña by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var pestañaSeleccionada by remember {mutableStateOf("registro")}
+
 
     Scaffold(
         containerColor = Negro
@@ -64,13 +70,23 @@ fun RegistroScreen(navController: NavController,appState: AppState){
         ) {
 
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
 
 
                 Spacer(modifier = Modifier.height(32.dp))
+
+                Image(
+                    painter = painterResource(id = R.drawable.logo_jojo),
+                    contentDescription = "Logo La Casa JoJo",
+                    modifier = Modifier.height(130.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Column(
                     modifier = Modifier
@@ -94,9 +110,10 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                                 navController.navigate("login")
                             },
                             modifier = Modifier.weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                 if(pestañaSeleccionada== "login")
-                                    GrisOscuro
+                                    DoradoOscuro
                                 else
                                     Superficie
                             )
@@ -104,7 +121,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             Text(
                                 text = "Iniciar sesión",
                                 color = if (pestañaSeleccionada == "login")
-                                    Dorado
+                                    Negro
                                 else TextoClaro
                             )
                         }
@@ -119,9 +136,11 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                                 pestañaSeleccionada = "registro"
 
                             },
-                            modifier = Modifier.weight(1f) .background(
+                            modifier = Modifier.weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
                                 if(pestañaSeleccionada == "registro")
-                                    GrisOscuro
+                                    DoradoOscuro
                                 else
                                     Superficie
                             )
@@ -129,7 +148,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             Text(
                                 text = "Registrarse",
                                 color = if (pestañaSeleccionada == "registro")
-                                    Dorado else TextoClaro
+                                    Negro else TextoClaro
                             )
                         }
                     }
@@ -179,8 +198,9 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         },
                         label = { Text("Ej: juanperez@correo.cl") },
                         singleLine = true,
-                        visualTransformation =
-                            PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -199,10 +219,11 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             numero = it
                             error = ""
                         },
-                        label = { Text(" Ej : +56 9 1234 5678") },
+                        label = { Text("Ej: +56 9 1234 5678") },
                         singleLine = true,
-                        visualTransformation =
-                            PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -222,14 +243,41 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             contraseña = it
                             error = ""
                         },
-                        label = { Text("Ej: ....") },
+                        label = { Text("Ingresa tu contraseña") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
                         visualTransformation =
                             PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Confirmar contraseña",
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = confirmarContraseña,
+                        onValueChange = {
+                            confirmarContraseña = it
+                            error = ""
+                        },
+                        label = { Text("Repite tu contraseña") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
+                        visualTransformation =
+                            PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
 
                     Spacer(Modifier.height(12.dp))
 
@@ -240,11 +288,14 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                     Button(
                         onClick = {
                             when {
-                                correo.isBlank() || contraseña.isBlank() || numero.isBlank() || nombre.isBlank() ->
+                                correo.isBlank() || contraseña.isBlank() || confirmarContraseña.isBlank() || numero.isBlank() || nombre.isBlank() ->
                                     error = "Todos los campos son obligatorios"
 
                                 contraseña.length < 4 ->
                                     error = "La contraseña debe tener al menos 4 caracteres"
+
+                                contraseña != confirmarContraseña ->
+                                    error = "Las contraseñas no coinciden"
 
                                 !validarNumero(numero) ->
                                     error = "El numero telefonico no es valido"
