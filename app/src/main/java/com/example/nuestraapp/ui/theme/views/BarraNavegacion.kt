@@ -19,13 +19,15 @@ import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import com.example.nuestraapp.ui.theme.theme.TextoClaro
+import androidx.compose.material.icons.filled.Person
 
 private data class Destino(val ruta: String, val titulo: String, val icono: ImageVector)
 
 private val destinos = listOf(
     Destino("menu", "Menú", Icons.Filled.Home),
     Destino("pedido", "Pedido", Icons.Filled.ShoppingCart),
-    Destino("seguimiento", "Seguimiento", Icons.Filled.LocationOn)
+    Destino("seguimiento", "Seguimiento", Icons.Filled.LocationOn),
+    Destino("cuenta", "Cuenta", Icons.Filled.Person)
 )
 
 @Composable

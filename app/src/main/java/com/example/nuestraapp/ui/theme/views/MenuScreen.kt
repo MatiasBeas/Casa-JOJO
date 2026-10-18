@@ -174,10 +174,6 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Continuar con el pedido") }
 
-                TextButton(onClick = {
-                    appState.logOut()
-                    navController.navigate("login") { popUpTo("menu") { inclusive = true } }
-                }) { Text("Cerrar sesión") }
                 Spacer(Modifier.height(16.dp))
             }
         }

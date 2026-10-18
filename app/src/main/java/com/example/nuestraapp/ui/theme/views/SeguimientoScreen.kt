@@ -75,10 +75,7 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Hacer otro pedido") }
 
-            TextButton(onClick = {
-                appState.logOut()
-                navController.navigate("login") { popUpTo("menu") { inclusive = true } }
-            }) { Text("Cerrar sesión") }
+
         }
     }
 }

@@ -73,10 +73,8 @@ class AppState(private val db : AppDataBase) {
         limpiarSeleccion()
     }
 
-    var usuarioActual : Usuario? = null
-
-    // El usuario puede ver el menu disponible al inciar sesion
-    private set
+    var usuarioActual by mutableStateOf<Usuario?>(null)
+        private set
     private val scope= CoroutineScope(Dispatchers.IO)
     fun cargarDatos(){
         scope.launch{
@@ -106,6 +104,28 @@ class AppState(private val db : AppDataBase) {
             usuarioActual = user
             return true
 
+    }
+
+    fun actualizarPerfil(nombre: String, numero: String): Boolean {
+        val actual = usuarioActual ?: return false
+        if (esOperador) return false
+        val nuevo = actual.copy(nombre = nombre, numero = numero)
+
+        val i = usuarios.indexOfFirst { it.email == actual.email }
+        if (i != -1) usuarios[i] = nuevo
+
+        // Los pedidos guardan el nombre del cliente: se actualizan para no perder el pedido activo
+        pedidos.forEachIndexed { idx, p ->
+            if (p.cliente == actual.nombre) pedidos[idx] = p.copy(cliente = nombre)
+        }
+
+        usuarioActual = nuevo
+        scope.launch {
+            db.usuarioDao().actualizar(
+                UsuarioEntity(nuevo.email, nuevo.password, nuevo.numero, nuevo.nombre)
+            )
+        }
+        return true
     }
 
     fun logOut(){
