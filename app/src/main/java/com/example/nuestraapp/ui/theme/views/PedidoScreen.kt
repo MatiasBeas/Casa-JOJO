@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import java.util.Calendar
+import androidx.compose.ui.text.style.TextAlign
 
 
 private const val VALIDAR_HORARIO = false
@@ -31,13 +32,24 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
     var error by remember { mutableStateOf("") }
 
     if (sel == null) {
-        Scaffold { p ->
+        Scaffold(
+            topBar = { BarraSuperiorPedido() },
+            bottomBar = { BarraNavegacion(navController) }
+        ) { p ->
             Column(
-                Modifier.fillMaxSize().padding(p).padding(16.dp),
+                modifier = Modifier.fillMaxSize().padding(p).padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("Primero elige tu menú")
-                Button(onClick = { navController.navigate("menu") }) { Text("Ir al menú") }
+                Text(
+                    "Primero elige tu menú",
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { navController.popBackStack("menu", inclusive = false) }) {
+                    Text("Ir al menú")
+                }
             }
         }
         return
@@ -47,16 +59,8 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
     val total = precio * cantidad
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Tu pedido") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                }
-            )
-        }
+        bottomBar = { BarraNavegacion(navController) },
+        topBar = { BarraSuperiorPedido() }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -143,4 +147,12 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BarraSuperiorPedido() {
+    TopAppBar(
+        title = { Text("Tu pedido") },
+        actions = { LogoPequeno(Modifier.padding(end = 12.dp)) }
+    )
 }

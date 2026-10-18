@@ -40,14 +40,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.example.nuestraapp.ui.theme.theme.GrisOscuro
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
-import com.example.nuestraapp.R
-
 
 @Composable
 fun RegistroScreen(navController: NavController,appState: AppState){
@@ -77,21 +69,8 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                 verticalArrangement = Arrangement.Center
             ) {
 
-                Image(
-                    painter = painterResource(
-                        id = R.drawable.unnamed
-                    ),
-                    contentDescription = "Logo de La Casa JoJo",
-                    modifier = Modifier.size(200.dp),
-                    contentScale = ContentScale.Fit
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Almuerzos caseros, listos a tu hora",
-                    color = TextoClaro,
-                    fontSize = 15.sp
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+
+                Spacer(modifier = Modifier.height(32.dp))
 
                 Column(
                     modifier = Modifier
@@ -106,8 +85,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
 
                     Row(
                         modifier = Modifier.fillMaxWidth()
-                            .background(Superficie)
-                            .clip(shape = RoundedCornerShape(16.dp)),
+                            .background(Superficie),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
@@ -159,7 +137,15 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Nombre Completo",
+                        text = "Ingresa a tus Datos para Registrar",
+                        color = TextoClaro,
+                        fontSize = 13.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Text(
+                        text = "Nombre",
                         textAlign = TextAlign.Start,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -169,7 +155,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             nombre = it
                             error = ""
                         },
-                        label = { Text("Nombre Completo") },
+                        label = { Text("Ej: Juan Perez") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text
@@ -178,7 +164,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = "Correo Electronico",
@@ -191,13 +177,15 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             correo = it
                             error = ""
                         },
-                        label = { Text("Correo Electronico") },
+                        label = { Text("Ej: juanperez@correo.cl") },
                         singleLine = true,
+                        visualTransformation =
+                            PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = "Numero de telefono",
@@ -211,14 +199,15 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             numero = it
                             error = ""
                         },
-                        label = { Text("Numero de telefono") },
+                        label = { Text(" Ej : +56 9 1234 5678") },
                         singleLine = true,
-
+                        visualTransformation =
+                            PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = "Contraseña",
@@ -233,7 +222,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             contraseña = it
                             error = ""
                         },
-                        label = { Text("Contraseña") },
+                        label = { Text("Ej: ....") },
                         singleLine = true,
                         visualTransformation =
                             PasswordVisualTransformation(),
@@ -242,7 +231,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                     )
 
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     if (error.isNotEmpty()) {
                         Text(error, color = MaterialTheme.colorScheme.error)
