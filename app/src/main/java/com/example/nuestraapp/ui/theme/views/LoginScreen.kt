@@ -228,7 +228,7 @@ fun LoginScreen(
                                 correo.isBlank() ||
                                         contraseña.isBlank() -> {
                                     error =
-                                        "Campos obligatorios, por favor ingresa un correo y contraseña"
+                                        "Campos obligatorios, por favor ingresa su correo y contraseña"
                                 }
 
                                 contraseña.length < 4 -> {

@@ -130,7 +130,7 @@ fun ValidarCorreo(
                                             )
 
                                             if (existe) {
-                                                navController.navigate("restaurar")
+                                                navController.navigate("restaurar/${correo.trim()}")
                                             } else {
                                                 error = "No existe una cuenta con ese correo."
                                             }

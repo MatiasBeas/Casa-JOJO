@@ -254,8 +254,43 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         return db.usuarioDao().correoRegistrado(correo.trim())
     }
 
+    suspend fun cambiarContraseña(
+        correo: String,
+        nuevaContraseña: String
+    ): Boolean {
+        val correoLimpio = correo.trim()
+
+        val filasActualizadas = db.usuarioDao().cambiarContraseña(
+            correo = correoLimpio,
+            nuevaContraseña = nuevaContraseña
+        )
+
+        if (filasActualizadas > 0) {
+            // Actualizar también la lista en memoria,
+            // porque login() consulta esta lista.
+            val indice = usuarios.indexOfFirst {
+                it.email == correoLimpio
+            }
+            val usuario = usuarios.find { it.email == correoLimpio }
+
+            if (usuario != null && usuario.password == nuevaContraseña) {
+                return false
+            }
+            val filasActualizadas = db.usuarioDao().cambiarContraseña(
+                correo = correoLimpio,
+                nuevaContraseña = nuevaContraseña
+            )
 
 
+            if (indice != -1) {
+                usuarios[indice] = usuarios[indice].copy(
+                    password = nuevaContraseña
+                )
+            }
 
+            return true
 
+        }
+        return false
+    }
 }

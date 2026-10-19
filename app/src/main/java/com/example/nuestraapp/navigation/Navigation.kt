@@ -21,7 +21,10 @@ fun AppNavigation(navController: NavHostController, appState: AppState, inicio: 
         composable("login") { LoginScreen(navController, appState) }
         composable("registro") { RegistroScreen(navController, appState) }
         composable("validar") { ValidarCorreo(navController,appState) }
-        composable("restaurar") { RestaurarContraseña(navController) }
+        composable("restaurar/{correo}") { backStackEntry ->
+            val correo = backStackEntry.arguments?.getString("correo") ?: ""
+            RestaurarContraseña(navController, appState, correo)
+        }
         composable("menu") { MenuScreen(navController, appState) }
         composable("pedido") { PedidoScreen(navController, appState) }
         composable("seguimiento") { SeguimientoScreen(navController, appState) }
