@@ -17,6 +17,9 @@ import com.example.nuestraapp.data.room.AppDataBase
 import com.example.nuestraapp.navigation.AppNavigation
 import com.example.nuestraapp.ui.theme.theme.NuestraAppTheme
 import com.example.nuestraapp.utils.Notificaciones
+import android.annotation.SuppressLint
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 
 class MainActivity : ComponentActivity() {
 
@@ -56,8 +59,27 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@SuppressLint("MissingPermission")
 @Composable
 fun MyApp(appState: AppState) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val usuario = appState.usuarioActual
+
+    // Al iniciar sesión, si el cliente tiene pedidos listos que no ha visto, se le avisa
+    LaunchedEffect(usuario) {
+        if (usuario != null && !appState.esOperador) {
+            appState.pedidosListosSinNotificar(usuario.nombre).forEach { p ->
+                Notificaciones.mostrar(
+                    context,
+                    p.id + 1000, // ID distinto por pedido, para no pisar otras notificaciones
+                    "¡Tu pedido está listo!",
+                    "Tu pedido de ${p.plato} ya se encuentra listo para retiro en La Casa JoJo."
+                )
+                appState.marcarPedidoNotificadoListo(p.id)
+            }
+        }
+    }
+
     AppNavigation(navController, appState)
 }

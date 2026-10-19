@@ -9,12 +9,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import com.example.nuestraapp.data.room.PedidoEntity
 
 data class Usuario(val email: String, val password : String, val numero : String, val nombre : String)
 data class Plato(val nombre: String, val precio: Int, val agotado: Boolean = false)
-
 data class Seleccion(val plato: String, val agregados: List<String>, val ensalada: String?)
-
 data class Pedido(
     val id: Int,
     val cliente: String,
@@ -80,6 +79,7 @@ class AppState(private val db : AppDataBase) {
             hora = hora, notas = notas, pago = pago, total = precio * cantidad
         )
         pedidos.add(pedido)
+        guardarPedido(pedido)
         limpiarSeleccion()
     }
 
@@ -95,6 +95,7 @@ class AppState(private val db : AppDataBase) {
         val index = pedidos.indexOfFirst { it.id == idPedido }
         if (index != -1) {
             pedidos[index] = pedidos[index].copy(notificadoListo = true)
+            guardarPedido(pedidos[index])
         }
     }
 
@@ -107,8 +108,28 @@ class AppState(private val db : AppDataBase) {
             usuarios.clear()
             usuarios.addAll(usuariosdb.map { Usuario(it.correo,it.contraseña,it.numero,it.nombre) })
 
+            val pedidosdb = db.pedidoDao().obtenerTodos()
+            pedidos.clear()
+            pedidos.addAll(pedidosdb.map {
+                Pedido(
+                    it.id, it.cliente, it.plato, it.cantidad, it.detalle, it.notas,
+                    it.pago, it.hora, it.total, it.estado, it.pagado, it.visto, it.notificadoListo
+                )
+            })
         }
     }
+
+    private fun guardarPedido(p: Pedido) {
+        scope.launch {
+            db.pedidoDao().guardar(
+                PedidoEntity(
+                    p.id, p.cliente, p.plato, p.cantidad, p.detalle, p.notas,
+                    p.pago, p.hora, p.total, p.estado, p.pagado, p.visto, p.notificadoListo
+                )
+            )
+        }
+    }
+
 
     fun registrarUsuario(correo : String, contraseña : String, numero: String, nombre: String) : Boolean{
         if (usuarios.any{it.email == correo}) return false
@@ -130,7 +151,6 @@ class AppState(private val db : AppDataBase) {
             return true
 
     }
-
     fun actualizarPerfil(nombre: String, numero: String): Boolean {
         val actual = usuarioActual ?: return false
         if (esOperador) return false
@@ -141,7 +161,10 @@ class AppState(private val db : AppDataBase) {
 
         // Los pedidos guardan el nombre del cliente: se actualizan para no perder el pedido activo
         pedidos.forEachIndexed { idx, p ->
-            if (p.cliente == actual.nombre) pedidos[idx] = p.copy(cliente = nombre)
+            if (p.cliente == actual.nombre) {
+                pedidos[idx] = p.copy(cliente = nombre)
+                guardarPedido(pedidos[idx])
+            }
         }
 
         usuarioActual = nuevo
@@ -162,7 +185,10 @@ class AppState(private val db : AppDataBase) {
 
     fun marcarPedidosVistos() {
         pedidos.forEachIndexed { i, p ->
-            if (!p.visto) pedidos[i] = p.copy(visto = true)
+            if (!p.visto) {
+                pedidos[i] = p.copy(visto = true)
+                guardarPedido(pedidos[i])
+            }
         }
     }
 
@@ -175,12 +201,18 @@ class AppState(private val db : AppDataBase) {
 
     fun cambiarEstado(id: Int, estado: String) {
         val i = pedidos.indexOfFirst { it.id == id }
-        if (i != -1) pedidos[i] = pedidos[i].copy(estado = estado)
+        if (i != -1) {
+            pedidos[i] = pedidos[i].copy(estado = estado)
+            guardarPedido(pedidos[i])
+        }
     }
 
     fun cambiarPago(id: Int, pagado: Boolean) {
         val i = pedidos.indexOfFirst { it.id == id }
-        if (i != -1) pedidos[i] = pedidos[i].copy(pagado = pagado)
+        if (i != -1) {
+            pedidos[i] = pedidos[i].copy(pagado = pagado)
+            guardarPedido(pedidos[i])
+        }
     }
 
     fun alternarAgotado(nombre: String) {
@@ -191,11 +223,11 @@ class AppState(private val db : AppDataBase) {
             if (nuevo.agotado && platoElegido == nombre) platoElegido = null
         }
     }
-
-
     suspend fun validarCorreoRecuperacion(correo: String): Boolean {
         return db.usuarioDao().correoRegistrado(correo.trim())
     }
+
+
 
 
 

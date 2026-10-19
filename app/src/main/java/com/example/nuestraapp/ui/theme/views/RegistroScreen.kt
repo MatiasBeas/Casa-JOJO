@@ -215,7 +215,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                             numero = it
                             error = ""
                         },
-                        placeholder = {Text("Ej: +56 9 1234 5678")},
+                        placeholder = {Text("Ej: +56912345678")},
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier.fillMaxWidth(),
