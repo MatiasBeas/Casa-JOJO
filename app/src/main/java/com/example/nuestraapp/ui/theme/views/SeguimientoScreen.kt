@@ -9,11 +9,34 @@ import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
+import android.annotation.SuppressLint
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.example.nuestraapp.utils.Notificaciones
 
 @Composable
 fun SeguimientoScreen(navController: NavController, appState: AppState) {
     val pedido = appState.pedidoActivo
     val estados = listOf("Recibido", "En Preparación", "Listo para Retiro", "Entregado")
+
+    val context = LocalContext.current
+    val usuario = appState.usuarioActual
+
+    LaunchedEffect(usuario) {
+        if (usuario != null) {
+            val listos = appState.pedidosListosSinNotificar(usuario.nombre)
+            listos.forEach { p ->
+                @SuppressLint("MissingPermission")
+                Notificaciones.mostrar(
+                    context,
+                    p.id + 1000, // ID único para evitar sobreescribir otras notificaciones
+                    "¡Tu pedido está listo!",
+                    "Tu pedido de ${p.plato} ya se encuentra listo para retiro en La Casa JoJo."
+                )
+                appState.marcarPedidoNotificadoListo(p.id)
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = { BarraNavegacion(navController) }

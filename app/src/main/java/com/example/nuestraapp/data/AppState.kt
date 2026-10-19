@@ -16,9 +16,19 @@ data class Plato(val nombre: String, val precio: Int, val agotado: Boolean = fal
 data class Seleccion(val plato: String, val agregados: List<String>, val ensalada: String?)
 
 data class Pedido(
-    val id: Int, val cliente: String, val plato: String, val detalle: String,
-    val cantidad: Int, val hora: String, val notas: String, val pago: String,
-    val total: Int, val estado: String = "Recibido", val pagado: Boolean = false
+    val id: Int,
+    val cliente: String,
+    val plato: String,
+    val cantidad: Int,
+    val detalle: String,
+    val notas: String,
+    val pago: String,
+    val hora: String,
+    val total: Int,
+    val estado: String = "Recibido",
+    val pagado: Boolean = false,
+    val visto: Boolean = false,
+    val notificadoListo: Boolean = false
 )
 
 class AppState(private val db : AppDataBase) {
@@ -71,6 +81,21 @@ class AppState(private val db : AppDataBase) {
         )
         pedidos.add(pedido)
         limpiarSeleccion()
+    }
+
+    fun pedidosListosSinNotificar(nombreCliente: String): List<Pedido> {
+        return pedidos.filter {
+            it.cliente == nombreCliente &&
+                    it.estado == "Listo para Retiro" &&
+                    !it.notificadoListo
+        }
+    }
+
+    fun marcarPedidoNotificadoListo(idPedido: Int) {
+        val index = pedidos.indexOfFirst { it.id == idPedido }
+        if (index != -1) {
+            pedidos[index] = pedidos[index].copy(notificadoListo = true)
+        }
     }
 
     var usuarioActual by mutableStateOf<Usuario?>(null)
@@ -131,6 +156,14 @@ class AppState(private val db : AppDataBase) {
     fun logOut(){
         usuarioActual = null
         limpiarSeleccion()
+    }
+
+    fun pedidosSinVer(): List<Pedido> = pedidos.filter { !it.visto }
+
+    fun marcarPedidosVistos() {
+        pedidos.forEachIndexed { i, p ->
+            if (!p.visto) pedidos[i] = p.copy(visto = true)
+        }
     }
 
     // Cuenta del operador (para el prototipo)

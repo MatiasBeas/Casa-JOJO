@@ -16,15 +16,39 @@ import com.example.nuestraapp.data.Plato
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.example.nuestraapp.utils.Notificaciones
+import com.example.nuestraapp.ui.theme.views.LogoPequeno
+import android.annotation.SuppressLint
+
 
 private val ESTADOS = listOf("Recibido", "En Preparación", "Listo para Retiro", "Entregado")
 
 private fun dinero(n: Int) = "\$" + "%,d".format(n).replace(",", ".")
 
+@SuppressLint("MissingPermission")
 @Composable
 fun OperadorScreen(navController: NavController, appState: AppState) {
     val comandas = appState.pedidos.sortedBy { it.hora }
     val porCobrar = appState.pedidos.filter { !it.pagado }.sumOf { it.total }
+
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        val nuevos = appState.pedidosSinVer()
+        if (nuevos.isNotEmpty()) {
+            val titulo = if (nuevos.size == 1) "Nuevo pedido" else "Nuevos pedidos"
+            val texto = if (nuevos.size == 1) {
+                val p = nuevos.first()
+                "#${p.id} · ${p.cliente}: ${p.cantidad}× ${p.plato}, retiro a las ${p.hora}"
+            } else {
+                "Tienes ${nuevos.size} pedidos nuevos por preparar"
+            }
+            Notificaciones.mostrar(context, 1, titulo, texto)
+            appState.marcarPedidosVistos()
+        }
+    }
 
     Scaffold(containerColor = Negro) { padding ->
         LazyColumn(
