@@ -16,8 +16,8 @@ import com.example.nuestraapp.ui.theme.views.OperadorScreen
 import com.example.nuestraapp.ui.theme.views.CuentaScreen
 
 @Composable
-fun AppNavigation(navController: NavHostController, appState: AppState) {
-    NavHost(navController = navController, startDestination = "login") {
+fun AppNavigation(navController: NavHostController, appState: AppState, inicio: String = "login") {
+    NavHost(navController = navController, startDestination = inicio) {
         composable("login") { LoginScreen(navController, appState) }
         composable("registro") { RegistroScreen(navController, appState) }
         composable("validar") { ValidarCorreo(navController,appState) }

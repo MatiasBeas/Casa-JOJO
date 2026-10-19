@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.example.nuestraapp.data.room.PedidoEntity
+import android.content.SharedPreferences
 
 data class Usuario(val email: String, val password : String, val numero : String, val nombre : String)
 data class Plato(val nombre: String, val precio: Int, val agotado: Boolean = false)
@@ -30,7 +31,11 @@ data class Pedido(
     val notificadoListo: Boolean = false
 )
 
-class AppState(private val db : AppDataBase) {
+class AppState(private val db : AppDataBase, private val prefs: SharedPreferences) {
+
+    // Mientras se leen los datos guardados, la app muestra una pantalla de carga
+    var cargando by mutableStateOf(true)
+        private set
     val usuarios = mutableStateListOf<Usuario>()
 
     val platos = mutableStateListOf(
@@ -116,6 +121,24 @@ class AppState(private val db : AppDataBase) {
                     it.pago, it.hora, it.total, it.estado, it.pagado, it.visto, it.notificadoListo
                 )
             })
+
+            // Platos agotados que dejó marcados el operador
+            val agotados = prefs.getStringSet("agotados", null)
+            if (agotados != null) {
+                platos.indices.forEach { i ->
+                    platos[i] = platos[i].copy(agotado = platos[i].nombre in agotados)
+                }
+            }
+
+            // Sesión que estaba iniciada
+            val correoGuardado = prefs.getString("sesion", null)
+            if (correoGuardado == CORREO_OPERADOR) {
+                usuarioActual = Usuario(CORREO_OPERADOR, CLAVE_OPERADOR, "", "Operador")
+            } else if (correoGuardado != null) {
+                usuarioActual = usuarios.find { it.email == correoGuardado }
+            }
+
+            cargando = false
         }
     }
 
@@ -140,16 +163,16 @@ class AppState(private val db : AppDataBase) {
         return true
     }
 
-    fun login(correo: String,contraseña: String) : Boolean{
+    fun login(correo: String, contraseña: String): Boolean {
         if (correo == CORREO_OPERADOR && contraseña == CLAVE_OPERADOR) {
             usuarioActual = Usuario(correo, contraseña, "", "Operador")
+            prefs.edit().putString("sesion", correo).apply()
             return true
         }
-        val user =
-            usuarios.find { it.email == correo && it.password== contraseña }?: return false
-            usuarioActual = user
-            return true
-
+        val user = usuarios.find { it.email == correo && it.password == contraseña } ?: return false
+        usuarioActual = user
+        prefs.edit().putString("sesion", correo).apply()
+        return true
     }
     fun actualizarPerfil(nombre: String, numero: String): Boolean {
         val actual = usuarioActual ?: return false
@@ -179,6 +202,7 @@ class AppState(private val db : AppDataBase) {
     fun logOut(){
         usuarioActual = null
         limpiarSeleccion()
+        prefs.edit().remove("sesion").apply()
     }
 
     fun pedidosSinVer(): List<Pedido> = pedidos.filter { !it.visto }
@@ -221,6 +245,9 @@ class AppState(private val db : AppDataBase) {
             val nuevo = platos[i].copy(agotado = !platos[i].agotado)
             platos[i] = nuevo
             if (nuevo.agotado && platoElegido == nombre) platoElegido = null
+            prefs.edit()
+                .putStringSet("agotados", platos.filter { it.agotado }.map { it.nombre }.toSet())
+                .apply()
         }
     }
     suspend fun validarCorreoRecuperacion(correo: String): Boolean {

@@ -20,6 +20,12 @@ import com.example.nuestraapp.utils.Notificaciones
 import android.annotation.SuppressLint
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import com.example.nuestraapp.ui.theme.theme.Negro
 
 class MainActivity : ComponentActivity() {
 
@@ -32,7 +38,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val db = AppDataBase.getInstance(applicationContext)
-        val appState = AppState(db)
+        val prefs = getSharedPreferences("la_casa_jojo", MODE_PRIVATE)
+        val appState = AppState(db, prefs)
 
         WindowInsetsControllerCompat(
             window,
@@ -81,5 +88,18 @@ fun MyApp(appState: AppState) {
         }
     }
 
-    AppNavigation(navController, appState)
+    if (appState.cargando) {
+        // Pantalla negra mientras se leen los datos guardados (dura una fracción de segundo)
+        Box(modifier = Modifier.fillMaxSize().background(Negro))
+    } else {
+        // Se decide una sola vez, al terminar de cargar
+        val inicio = remember {
+            when {
+                appState.usuarioActual == null -> "login"
+                appState.esOperador -> "operador"
+                else -> "menu"
+            }
+        }
+        AppNavigation(navController, appState, inicio)
+    }
 }

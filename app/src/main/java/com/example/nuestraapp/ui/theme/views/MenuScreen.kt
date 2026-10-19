@@ -11,8 +11,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
-import com.example.nuestraapp.data.Seleccion
-import com.example.nuestraapp.utils.correoValido
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.example.nuestraapp.ui.theme.theme.Dorado
+import com.example.nuestraapp.ui.theme.theme.Negro
+import com.example.nuestraapp.ui.theme.theme.Superficie
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,41 +65,30 @@ fun MenuScreen(navController: NavController, appState: AppState) {
             // Platos agrupados por precio
             listOf(4600, 4800).forEach { precio ->
                 item {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        if (precio == 4600) "\$4.600" else "\$4.800",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        "Escoge tu menú de " + (if (precio == 4600) "\$4.600" else "\$4.800"),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (precio == 4600) "\$4.600" else "\$4.800",
+                            color = Negro,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(Dorado, RoundedCornerShape(20.dp))
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "Escoge tu menú de " + (if (precio == 4600) "\$4.600" else "\$4.800"),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
                 items(appState.platos.filter { it.precio == precio }) { plato ->
-                    val elegido = platoElegido == plato.nombre
-                    Card(
-                        onClick = { appState.platoElegido = plato.nombre },
-                        enabled = !plato.agotado,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (elegido)
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                            else MaterialTheme.colorScheme.surface
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp).fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = elegido, onClick = null)
-                            Spacer(Modifier.width(12.dp))
-                            Text(plato.nombre, modifier = Modifier.weight(1f))
-                            if (plato.agotado) {
-                                Text("Agotado", color = MaterialTheme.colorScheme.error)
-                            }
-                        }
-                    }
+                    TarjetaOpcion(
+                        titulo = plato.nombre,
+                        seleccionado = platoElegido == plato.nombre,
+                        agotado = plato.agotado,
+                        onClick = { appState.platoElegido = plato.nombre }
+                    )
                 }
             }
 
@@ -110,25 +106,21 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                 )
             }
             items(appState.agregados) { agregado ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (agregadosElegidos.contains(agregado)) {
-                                agregadosElegidos.remove(agregado)
-                            } else if (agregadosElegidos.size < 2) {
-                                agregadosElegidos.add(agregado)
-                            } else {
-                                esError = true
-                                mensaje = "Máximo 2 agregados"
-                            }
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(checked = agregadosElegidos.contains(agregado), onCheckedChange = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(agregado)
-                }
+                TarjetaOpcion(
+                    titulo = agregado,
+                    seleccionado = agregadosElegidos.contains(agregado),
+                    esCheck = true,
+                    onClick = {
+                        if (agregadosElegidos.contains(agregado)) {
+                            agregadosElegidos.remove(agregado)
+                        } else if (agregadosElegidos.size < 2) {
+                            agregadosElegidos.add(agregado)
+                        } else {
+                            esError = true
+                            mensaje = "Máximo 2 agregados"
+                        }
+                    }
+                )
             }
 
             // Ensalada
@@ -141,14 +133,11 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                 )
             }
             items(appState.ensaladas) { opcion ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { appState.ensaladaElegida = opcion },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = ensalada == opcion, onClick = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(opcion)
-                }
+                TarjetaOpcion(
+                    titulo = opcion,
+                    seleccionado = ensalada == opcion,
+                    onClick = { appState.ensaladaElegida = opcion }
+                )
             }
 
             // Botones
@@ -171,13 +160,73 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                             navController.navigate("pedido")
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Continuar con el pedido") }
-
-                Spacer(Modifier.height(16.dp))
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Dorado,
+                        contentColor = Negro
+                    )
+                ) {
+                    Text("Continuar con el pedido", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
             }
         }
     }
+}
 
-
+@Composable
+fun TarjetaOpcion(
+    titulo: String,
+    seleccionado: Boolean,
+    onClick: () -> Unit,
+    agotado: Boolean = false,
+    esCheck: Boolean = false
+) {
+    Card(
+        onClick = onClick,
+        enabled = !agotado,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, if (seleccionado) Dorado else Color.Transparent),
+        colors = CardDefaults.cardColors(
+            containerColor = if (seleccionado) Dorado.copy(alpha = 0.15f) else Superficie,
+            disabledContainerColor = Superficie.copy(alpha = 0.5f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (esCheck) {
+                Checkbox(
+                    checked = seleccionado,
+                    onCheckedChange = null,
+                    colors = CheckboxDefaults.colors(checkedColor = Dorado, checkmarkColor = Negro)
+                )
+            } else {
+                RadioButton(
+                    selected = seleccionado,
+                    onClick = null,
+                    colors = RadioButtonDefaults.colors(selectedColor = Dorado)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(titulo, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            if (agotado) {
+                Text(
+                    "Agotado",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.error, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
 }

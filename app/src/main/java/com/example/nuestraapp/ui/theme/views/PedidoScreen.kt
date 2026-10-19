@@ -1,21 +1,27 @@
 package com.example.nuestraapp.ui.theme.views
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.nuestraapp.data.AppState
+import com.example.nuestraapp.ui.theme.theme.Dorado
+import com.example.nuestraapp.ui.theme.theme.Negro
+import com.example.nuestraapp.ui.theme.theme.Superficie
 import java.util.Calendar
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.imePadding
-
 
 private const val VALIDAR_HORARIO = false
 // Horario de retiro permitido (el local atiende de 9:00 a 16:00)
@@ -24,6 +30,16 @@ private const val RETIRO_HASTA = 16 * 60   // 16:00
 
 private fun minutos(h: Int, m: Int) = h * 60 + m
 private fun horaEnRango(h: Int, m: Int) = minutos(h, m) in RETIRO_DESDE..RETIRO_HASTA
+
+@Composable
+private fun TituloSeccion(texto: String) {
+    Text(
+        texto,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = Dorado
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,9 +61,7 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(p)
-                    .imePadding()
-                    .padding(horizontal = 16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -57,8 +71,12 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { navController.popBackStack("menu", inclusive = false) }) {
-                    Text("Ir al menú")
+                Button(
+                    onClick = { navController.popBackStack("menu", inclusive = false) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
+                ) {
+                    Text("Ir al menú", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -76,18 +94,33 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Card(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(4.dp))
+
+            // Resumen del menú elegido
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Superficie)
+            ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(sel.plato, style = MaterialTheme.typography.titleMedium)
+                    Text("Tu menú", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        sel.plato,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Dorado
+                    )
                     Text("Agregados: " + (if (sel.agregados.isEmpty()) "—" else sel.agregados.joinToString(", ")))
                     Text("Ensalada: " + (sel.ensalada ?: "—"))
                 }
             }
 
+            TituloSeccion("Hora de retiro")
             OutlinedButton(
                 onClick = {
                     android.app.TimePickerDialog(
@@ -104,59 +137,138 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                         13, 0, true
                     ).show()
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.5.dp, Dorado)
             ) {
                 Text(
                     if (hora.isEmpty()) "Elegir hora de retiro"
-                    else "Hora estimada de retiro: $hora"
+                    else "Hora estimada de retiro: $hora",
+                    color = Dorado,
+                    fontWeight = FontWeight.Bold
                 )
             }
-
             Text(
                 "Horario de retiro: 12:00 a 16:00 hrs",
                 style = MaterialTheme.typography.bodySmall
             )
 
+            TituloSeccion("Notas")
             OutlinedTextField(
                 value = notas,
                 onValueChange = { notas = it },
                 label = { Text("Notas o restricciones alimentarias (alergias, sin sal, etc.)") },
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text("Cantidad de menús", color = MaterialTheme.colorScheme.primary)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { if (cantidad > 1) cantidad-- }) { Text("-") }
-                Text("  $cantidad  ", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = { if (cantidad < 6) cantidad++ }) { Text("+") }
-                if (cantidad >= 3) Text("   Pedido empresa", color = MaterialTheme.colorScheme.primary)
-            }
-
-            Text("Método de pago", color = MaterialTheme.colorScheme.primary)
-            listOf("Efectivo al retirar", "Transferencia bancaria").forEach { opcion ->
+            TituloSeccion("Cantidad de menús")
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Superficie)
+            ) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { pago = opcion },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = pago == opcion, onClick = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(opcion)
+                    Button(
+                        onClick = { if (cantidad > 1) cantidad-- },
+                        shape = CircleShape,
+                        modifier = Modifier.size(40.dp),
+                        contentPadding = PaddingValues(0.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
+                    ) { Text("−", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+
+                    Text(
+                        "$cantidad",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+
+                    Button(
+                        onClick = { if (cantidad < 6) cantidad++ },
+                        shape = CircleShape,
+                        modifier = Modifier.size(40.dp),
+                        contentPadding = PaddingValues(0.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
+                    ) { Text("+", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+
+                    Spacer(Modifier.weight(1f))
+
+                    if (cantidad >= 3) {
+                        Text(
+                            "Pedido empresa",
+                            color = Negro,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(Dorado, RoundedCornerShape(20.dp))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
+
+            TituloSeccion("Método de pago")
+            listOf("Efectivo al retirar", "Transferencia bancaria").forEach { opcion ->
+                TarjetaOpcion(
+                    titulo = opcion,
+                    seleccionado = pago == opcion,
+                    onClick = { pago = opcion }
+                )
+            }
             if (pago == "Transferencia bancaria") {
-                Card(Modifier.fillMaxWidth()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Superficie)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "Datos para la transferencia",
+                            color = Dorado,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("Banco Estado · Cuenta Vista")
+                        Text("N° 000123456789")
+                        Text("La Casa JoJo SpA")
+                        Text("pagos@lacasajojo.cl")
+                        Text("(datos de ejemplo)", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
+            // Total
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Dorado),
+                colors = CardDefaults.cardColors(containerColor = Dorado.copy(alpha = 0.15f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        "Datos de ejemplo:\nBanco Estado · Cuenta Vista\nN° 000123456789\nLa Casa JoJo SpA\npagos@lacasajojo.cl",
-                        modifier = Modifier.padding(12.dp)
+                        "Total",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "\$" + "%,d".format(total).replace(",", "."),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Dorado
                     )
                 }
             }
-
-            Text(
-                "Total: \$" + "%,d".format(total).replace(",", "."),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
 
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
 
@@ -188,17 +300,24 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Confirmar Pedido") }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
+            ) {
+                Text("Confirmar Pedido", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BarraSuperiorPedido() {
     TopAppBar(
-        title = { Text("Tu pedido") },
+        title = { Text("Tu pedido", fontWeight = FontWeight.Bold) },
         actions = { LogoPequeno(Modifier.padding(end = 12.dp)) }
     )
 }
