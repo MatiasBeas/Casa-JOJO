@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,6 +15,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.airbnb.lottie.compose.*
+import com.example.nuestraapp.R
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.GrisOscuro
@@ -113,12 +116,34 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
             }
 
             if (pedido == null) {
-                Box(
+                // ESTADO VACÍO CON ANIMACIÓN LOTTIE
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
+                    val composition by rememberLottieComposition(
+                        LottieCompositionSpec.RawRes(R.raw.sin_pedidos)
+                    )
+                    val progress by animateLottieCompositionAsState(
+                        composition = composition,
+                        iterations = LottieConstants.IterateForever
+                    )
+
+                    if (composition != null) {
+                        LottieAnimation(
+                            composition = composition,
+                            progress = { progress },
+                            modifier = Modifier.size(200.dp)
+                        )
+                    } else {
+                        CircularProgressIndicator(color = Dorado)
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     Text(
                         "No tienes pedidos activos",
                         style = MaterialTheme.typography.titleMedium,
