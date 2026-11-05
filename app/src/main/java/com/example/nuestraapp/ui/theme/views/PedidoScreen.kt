@@ -1,5 +1,6 @@
 package com.example.nuestraapp.ui.theme.views
 
+import android.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,15 @@ import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import java.util.Calendar
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.delay
+import android.R.style
+import android.service.autofill.OnClickAction
 
 private const val VALIDAR_HORARIO = false
 // Horario de retiro permitido (el local atiende de 9:00 a 16:00)
@@ -39,6 +49,48 @@ private fun TituloSeccion(texto: String) {
         fontWeight = FontWeight.Bold,
         color = Dorado
     )
+}
+
+private fun copiarAlPortapapeles(context: Context, etiqueta: String, valor: String){
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText(etiqueta,valor))
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU){
+        Toast.makeText(context,"Copiado", Toast.LENGTH_SHORT).show()
+    }
+}
+
+@Composable
+private fun FilaCopiable(etiqueta: String, mostrado: String, valor: String = mostrado){
+    val context = LocalContext.current
+    var copiado by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copiado) {
+        if (copiado){
+            delay(1500)
+            copiado = false
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                copiarAlPortapapeles(context, etiqueta, valor)
+                copiado = true
+            }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ){
+        Column(Modifier.weight(1f)) {
+            Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+            Text(mostrado, fontWeight = FontWeight.Bold)
+        }
+        Text(
+            if (copiado)"Copiado" else "Copiar",
+            color = Dorado,
+            fontWeight = FontWeight.Bold
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -235,9 +287,28 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                             fontWeight = FontWeight.Bold
                         )
                         Text("Banco Estado · Cuenta Vista")
-                        Text("N° 000123456789")
-                        Text("La Casa JoJo SpA")
-                        Text("pagos@lacasajojo.cl")
+                        FilaCopiable("N° de cuenta", "000123456789")
+                        FilaCopiable("Nombre", "La Casa JoJo SpA")
+                        FilaCopiable("Correo", "pagos@lacasajojo.cl")
+                        FilaCopiable(
+                            etiqueta = "Monto a transferir",
+                            mostrado = "$" + "%,d".format(total).replace(",", "."),
+                            valor = total.toString()
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                copiarAlPortapapeles(
+                                    context,
+                                    "Datos de transferencia",
+                                    "Banco Estado · Cuenta Vista\n" +
+                                            "N° 000123456789\n" +
+                                            "La Casa JoJo SpA\n" +
+                                            "pagos@lacasajojo.cl\n" +
+                                            "Monto: $total"
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Copiar todos los datos", color = Dorado) }
                         Text("(datos de ejemplo)", style = MaterialTheme.typography.bodySmall)
                     }
                 }
