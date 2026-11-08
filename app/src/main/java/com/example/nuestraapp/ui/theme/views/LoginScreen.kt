@@ -283,7 +283,6 @@ fun LoginScreen(
                             fontSize = 13.sp
                         )
 
-
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
