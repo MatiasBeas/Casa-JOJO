@@ -61,6 +61,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
+import com.example.nuestraapp.ui.theme.theme.Blanco
 import com.example.nuestraapp.utils.correoValido
 
 
@@ -338,6 +339,10 @@ fun LoginScreen(
                             // Aquí irá el inicio de sesión con Google
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Blanco,
+                            contentColor = Negro
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(

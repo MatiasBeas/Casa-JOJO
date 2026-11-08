@@ -8,3 +8,5 @@ val Negro = Color(0xFF121212)
 val Superficie = Color(0xFF1E1E1E)
 val TextoClaro = Color(0xFFF2F0EA)
 val GrisOscuro = Color(0xFF333333)
+
+val Blanco = Color(0xFFFFFFFF)
