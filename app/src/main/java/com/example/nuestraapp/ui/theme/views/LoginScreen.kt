@@ -51,12 +51,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
 import com.example.nuestraapp.utils.correoValido
 
@@ -328,9 +331,32 @@ fun LoginScreen(
                             fontSize = 16.sp
                         )
                     }
-
                     Spacer(modifier = Modifier.height(8.dp))
+                    Text("O")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            // Aquí irá el inicio de sesión con Google
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.google),
+                                contentDescription = "Google",
+                                modifier = Modifier.size(20.dp)
+                            )
 
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Text("Continuar con Google")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
                         onClick = {
                             navController.navigate("validar")
