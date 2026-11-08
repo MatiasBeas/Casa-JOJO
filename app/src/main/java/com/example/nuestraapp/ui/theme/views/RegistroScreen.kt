@@ -48,6 +48,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.lint.kotlin.metadata.Visibility
 
 @Composable
 fun RegistroScreen(navController: NavController,appState: AppState){
@@ -57,7 +65,19 @@ fun RegistroScreen(navController: NavController,appState: AppState){
     var contraseña by remember { mutableStateOf("") }
     var confirmarContraseña by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var errorNombre by remember { mutableStateOf("") }
+    var errorCorreo by remember { mutableStateOf("") }
+    var errorNumero by remember { mutableStateOf("") }
+    var errorContraseña by remember { mutableStateOf("") }
+    var errorConfirmar by remember { mutableStateOf("") }
     var pestañaSeleccionada by remember {mutableStateOf("registro")}
+    var contraseñaEnfocada by remember { mutableStateOf(false) }
+    var confirmarContraseñaEnfocada by remember { mutableStateOf(false) }
+    var correoEnfocado by remember { mutableStateOf(false) }
+    var numeroEnfocado by remember { mutableStateOf(false) }
+    var nombreEnfocado by remember { mutableStateOf(false) }
+    var contraseñaVisible by remember { mutableStateOf(false) }
+    var confirmarVisible by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Negro,
@@ -165,21 +185,41 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+
                     OutlinedTextField(
                         value = nombre,
                         onValueChange = {
                             nombre = it
-                            error = ""
+
+                            errorNombre = when {
+                                it.isBlank() -> "El nombre es obligatorio"
+                                !it.matches(Regex("[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+")) ->
+                                    "El nombre solo debe contener letras"
+                                else -> ""
+                            }
                         },
-                        placeholder = {Text("Ej: Juan Perez")},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                nombreEnfocado = it.isFocused
+
+                                if (it.isFocused && nombre.isBlank()) {
+                                    errorNombre = "El nombre es obligatorio"
+                                }
+                            },
+                        isError = errorNombre.isNotEmpty(),
+                        supportingText = {
+                            if (errorNombre.isNotEmpty()) {
+                                Text(errorNombre)
+                            }
+                        },
+                        placeholder = { Text("Ej: Juan Perez") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text
                         ),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
-
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
@@ -192,12 +232,31 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         value = correo,
                         onValueChange = {
                             correo = it
-                            error = ""
+
+                            errorCorreo = when {
+                                it.isBlank() -> "El correo es obligatorio"
+                                !correoValido(it) -> "El formato de correo no es válido"
+                                else -> ""
+                            }
                         },
-                        placeholder = {Text("Ej: Juanperez@correo.cl")},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                correoEnfocado = it.isFocused
+
+                                if (it.isFocused && correo.isBlank()) {
+                                    errorCorreo = "El correo es obligatorio"
+                                }
+                            },
+                        isError = errorCorreo.isNotEmpty(),
+                        supportingText = {
+                            if (errorCorreo.isNotEmpty()) {
+                                Text(errorCorreo)
+                            }
+                        },
+                        placeholder = { Text("Ej: Juanperez@correo.cl") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 
@@ -213,12 +272,31 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         value = numero,
                         onValueChange = {
                             numero = it
-                            error = ""
+
+                            errorNumero = when {
+                                it.isBlank() -> "El número es obligatorio"
+                                !validarNumero(it) -> "El número debe tener el formato +56912345678"
+                                else -> ""
+                            }
                         },
-                        placeholder = {Text("Ej: +56912345678")},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                numeroEnfocado = it.isFocused
+
+                                if (it.isFocused && numero.isBlank()) {
+                                    errorNumero = "El número es obligatorio"
+                                }
+                            },
+                        isError = errorNumero.isNotEmpty(),
+                        supportingText = {
+                            if (errorNumero.isNotEmpty()) {
+                                Text(errorNumero)
+                            }
+                        },
+                        placeholder = { Text("Ej: +56912345678") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 
@@ -234,14 +312,49 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         value = contraseña,
                         onValueChange = {
                             contraseña = it
-                            error = ""
+                            errorContraseña = when {
+                                it.isBlank() -> "La contraseña es obligatoria"
+                                it.length < 4 -> "La contraseña debe tener al menos 4 caracteres"
+                                else -> ""
+                            }
                         },
-                        placeholder = {Text("Tu Contraseña")},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                contraseñaEnfocada = it.isFocused
+
+                                if (it.isFocused && contraseña.isBlank()) {
+                                    errorContraseña = "La contraseña es obligatoria"
+                                }
+                            },
+                        isError = errorContraseña.isNotEmpty(),
+                        supportingText = {
+                            if (errorContraseña.isNotEmpty()) {
+                                Text(errorContraseña)
+                            }
+                        },
+                        placeholder = { Text("Tu Contraseña") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation =
+                        visualTransformation = if (contraseñaVisible)
+                            VisualTransformation.None
+                        else
                             PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                contraseñaVisible = !contraseñaVisible
+                            }) {
+                                Icon(
+                                    imageVector = if (contraseñaVisible)
+                                        Icons.Default.Visibility
+                                    else
+                                        Icons.Default.VisibilityOff,
+                                    contentDescription = "Mostrar u ocultar contraseña"
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     )
 
@@ -257,13 +370,50 @@ fun RegistroScreen(navController: NavController,appState: AppState){
                         value = confirmarContraseña,
                         onValueChange = {
                             confirmarContraseña = it
-                            error = ""
+
+                            errorConfirmar = when {
+                                it.isBlank() -> "Confirma tu contraseña"
+                                it != contraseña -> "Las contraseñas no coinciden"
+                                else -> ""
+                            }
                         },
-                        placeholder = {Text("Repite tu contraseña")},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                confirmarContraseñaEnfocada = it.isFocused
+
+                                if (it.isFocused && confirmarContraseña.isBlank()) {
+                                    errorConfirmar = "Reescribir contraseña obligatorio"
+                                }
+                            },
+                        isError = errorConfirmar.isNotEmpty(),
+                        supportingText = {
+                            if (errorConfirmar.isNotEmpty()) {
+                                Text(errorConfirmar)
+                            }
+                        },
+                        placeholder = { Text("Repite tu contraseña") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = if (confirmarVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                confirmarVisible = !confirmarVisible
+                            }) {
+                                Icon(
+                                    imageVector = if (confirmarVisible)
+                                        Icons.Default.Visibility
+                                    else
+                                        Icons.Default.VisibilityOff,
+                                    contentDescription = "Mostrar u ocultar contraseña"
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))

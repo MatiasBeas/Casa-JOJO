@@ -44,13 +44,14 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core:1.7.8")
 
     implementation("com.airbnb.android:lottie-compose:6.3.0")
+    implementation(libs.androidx.compose.material3.lint)
 
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-
+    implementation("androidx.compose.material:material-icons-extended")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

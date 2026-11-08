@@ -51,6 +51,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.VisualTransformation
+import com.example.nuestraapp.utils.correoValido
 
 
 @Composable
@@ -61,9 +69,12 @@ fun LoginScreen(
     var correo by remember { mutableStateOf("") }
     var contraseña by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var errorContraseña by remember { mutableStateOf("") }
+    var errorCorreo by remember { mutableStateOf("") }
     var pestañaSeleccionada by remember {mutableStateOf("login")}
-
-
+    var contraseñaEnfocada by remember { mutableStateOf(false) }
+    var correoEnfocado by remember { mutableStateOf(false) }
+    var contraseñaVisible by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Negro,
@@ -174,14 +185,31 @@ fun LoginScreen(
                         value = correo,
                         onValueChange = {
                             correo = it
-                            error = ""
+                            errorCorreo = when {
+                                it.isBlank() -> "El correo es obligatorio"
+                                else -> ""
+                            }
                         },
+                        isError = errorCorreo.isNotEmpty(),
+                        supportingText = {
+                            if (errorCorreo.isNotEmpty()) {
+                                Text(errorCorreo)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                correoEnfocado = it.isFocused
+
+                                if (it.isFocused && correo.isBlank()) {
+                                    errorCorreo = "El correo es obligatorio"
+                                }
+                            },
                         placeholder = {Text("Ingrese su correo electronico")},
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email
                         ),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 
@@ -197,16 +225,49 @@ fun LoginScreen(
                         value = contraseña,
                         onValueChange = {
                             contraseña = it
-                            error = ""
+                            errorContraseña = when {
+                                it.isBlank() -> "La contraseña es obligatoria"
+                                it.length < 4 -> "La contraseña debe tener al menos 4 caracteres"
+                                else -> ""
+                            }
                         },
-                        placeholder = {Text("Ingrese su Contraseña")},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                contraseñaEnfocada = it.isFocused
+
+                                if (it.isFocused && contraseña.isBlank()) {
+                                    errorContraseña = "La contraseña es obligatoria"
+                                }
+                            },
+                        isError = errorContraseña.isNotEmpty(),
+                        supportingText = {
+                            if (errorContraseña.isNotEmpty()) {
+                                Text(errorContraseña)
+                            }
+                        },
+                        placeholder = { Text("Tu Contraseña") },
                         singleLine = true,
+                        visualTransformation = if (contraseñaVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                contraseñaVisible = !contraseñaVisible
+                            }) {
+                                Icon(
+                                    imageVector = if (contraseñaVisible)
+                                        Icons.Default.Visibility
+                                    else
+                                        Icons.Default.VisibilityOff,
+                                    contentDescription = "Mostrar u ocultar contraseña"
+                                )
+                            }
+                        },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password
                         ),
-                        visualTransformation =
-                            PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
 

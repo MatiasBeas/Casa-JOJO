@@ -12,7 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -26,9 +32,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,10 +57,14 @@ fun RestaurarContraseña(navController: NavController,appState: AppState,correo:
     var confirmarContraseña by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var errorContraseña by remember { mutableStateOf("") }
     var cargando by remember { mutableStateOf(false) }
-
+    var errorConfirmar by remember { mutableStateOf("") }
+    var confirmarContraseñaEnfocada by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
+    var nuevaContraseñaEnfocada by remember { mutableStateOf(false) }
+    var nuevaContraseñaVisible by remember { mutableStateOf(false) }
+    var confirmarVisible by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = Negro
 
@@ -109,12 +122,49 @@ fun RestaurarContraseña(navController: NavController,appState: AppState,correo:
                         value = nuevaContraseña,
                         onValueChange = {
                             nuevaContraseña = it
-                            error = ""
+                            errorContraseña = when {
+                                it.isBlank() -> "La contraseña es obligatoria"
+                                it.length < 4 -> "La contraseña debe tener al menos 4 caracteres"
+                                else -> ""
+                            }
                         },
-                        placeholder = { Text("Nueva contraseña") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                nuevaContraseñaEnfocada = it.isFocused
+
+                                if (it.isFocused && nuevaContraseña.isBlank()) {
+                                    errorContraseña = "La contraseña es obligatoria"
+                                }
+                            },
+                        isError = errorContraseña.isNotEmpty(),
+                        supportingText = {
+                            if (errorContraseña.isNotEmpty()) {
+                                Text(errorContraseña)
+                            }
+                        },
+                        placeholder = { Text("Tu Contraseña") },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = if (nuevaContraseñaVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                nuevaContraseñaVisible = !nuevaContraseñaVisible
+                            }) {
+                                Icon(
+                                    imageVector = if (nuevaContraseñaVisible)
+                                        Icons.Default.Visibility
+                                    else
+                                        Icons.Default.VisibilityOff,
+                                    contentDescription = "Mostrar u ocultar contraseña"
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     )
 
@@ -124,12 +174,50 @@ fun RestaurarContraseña(navController: NavController,appState: AppState,correo:
                         value = confirmarContraseña,
                         onValueChange = {
                             confirmarContraseña = it
-                            error = ""
+
+                            errorConfirmar = when {
+                                it.isBlank() -> "Confirma tu contraseña"
+                                it != nuevaContraseña -> "Las contraseñas no coinciden"
+                                else -> ""
+                            }
                         },
-                        placeholder = { Text("Confirmar contraseña") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                confirmarContraseñaEnfocada = it.isFocused
+
+                                if (it.isFocused && confirmarContraseña.isBlank()) {
+                                    errorConfirmar = "Reescribir contraseña obligatorio"
+                                }
+                            },
+                        isError = errorConfirmar.isNotEmpty(),
+                        supportingText = {
+                            if (errorConfirmar.isNotEmpty()) {
+                                Text(errorConfirmar)
+                            }
+                        },
+                        placeholder = { Text("Repite tu contraseña") },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = if (confirmarVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                confirmarVisible = !confirmarVisible
+                            }) {
+                                Icon(
+                                    imageVector = if (confirmarVisible)
+                                        Icons.Default.Visibility
+                                    else
+                                        Icons.Default.VisibilityOff,
+                                    contentDescription = "Mostrar u ocultar contraseña"
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     )
 

@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -31,9 +32,10 @@ fun ValidarCorreo(
 ) {
     var correo by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var errorCorreo by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf("") }
     var cargando by remember { mutableStateOf(false) }
-
+    var correoEnfocado by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -92,12 +94,29 @@ fun ValidarCorreo(
                         value = correo,
                         onValueChange = {
                             correo = it
-                            error = ""
-                            mensaje = ""
+                            errorCorreo = when {
+                                it.isBlank() -> "El correo es obligatorio"
+                                else -> ""
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                correoEnfocado = it.isFocused
+
+                                if (it.isFocused && correo.isBlank()) {
+                                    errorCorreo = "El correo es obligatorio"
+                                }
+                            },
+                        isError = errorCorreo.isNotEmpty(),
+                        supportingText = {
+                            if (errorCorreo.isNotEmpty()) {
+                                Text(errorCorreo)
+                            }
                         },
                         placeholder = {Text("Ingresar Correo")},
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+
                         shape = RoundedCornerShape(12.dp)
                     )
 
@@ -109,7 +128,7 @@ fun ValidarCorreo(
 
                             when {
                                 correoIngresado.isBlank() -> {
-                                    error = "No puede estar vacio, Ingrese un correo"
+                                    error = "Campo obligatorio, Por favor ingrese un correo"
                                 }
 
                                 !Patterns.EMAIL_ADDRESS
