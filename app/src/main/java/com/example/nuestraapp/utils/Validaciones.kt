@@ -1,6 +1,6 @@
 package com.example.nuestraapp.utils
 import android.util.Patterns
-private val Correo = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+private val Correo = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9]+\\.[A-Za-z]{2,}$")
 
 
 

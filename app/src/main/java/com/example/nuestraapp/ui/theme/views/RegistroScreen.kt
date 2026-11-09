@@ -238,7 +238,7 @@ fun RegistroScreen(navController: NavController,appState: AppState){
 
                             errorCorreo = when {
                                 it.isBlank() -> "El correo es obligatorio"
-                                !correoValido(it) -> "El formato de correo no es válido"
+                                !correoValido(it) -> "El formato de correo no es válido, solo usar [A-Za-z0-9._%+-]"
                                 else -> ""
                             }
                         },
