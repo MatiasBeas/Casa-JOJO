@@ -12,7 +12,15 @@ import androidx.compose.runtime.mutableStateOf
 import com.example.nuestraapp.data.room.PedidoEntity
 import android.content.SharedPreferences
 
-data class Usuario(val email: String, val password : String, val numero : String, val nombre : String)
+// Agregamos el campo 'proveedor' ("local" o "google") con valor por defecto "local"
+data class Usuario(
+    val email: String,
+    val password : String,
+    val numero : String,
+    val nombre : String,
+    val proveedor: String = "local"
+)
+
 data class Plato(val nombre: String, val precio: Int, val agotado: Boolean = false)
 data class Seleccion(val plato: String, val agregados: List<String>, val ensalada: String?)
 data class Pedido(
@@ -33,7 +41,6 @@ data class Pedido(
 
 class AppState(private val db : AppDataBase, private val prefs: SharedPreferences) {
 
-    // Mientras se leen los datos guardados, la app muestra una pantalla de carga
     var cargando by mutableStateOf(true)
         private set
     val usuarios = mutableStateListOf<Usuario>()
@@ -57,7 +64,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
     val agregadosElegidos = mutableStateListOf<String>()
     var ensaladaElegida by mutableStateOf<String?>(null)
 
-    // El pedido se arma solo a medida que eliges en el menú
     val seleccion: Seleccion?
         get() = platoElegido?.let { Seleccion(it, agregadosElegidos.toList(), ensaladaElegida) }
 
@@ -68,8 +74,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
     }
     val pedidos = mutableStateListOf<Pedido>()
 
-    // El pedido activo es el último pedido del usuario que aún no fue entregado.
-    // Así se actualiza solo cuando el operador cambia el estado.
     val pedidoActivo: Pedido?
         get() = pedidos.lastOrNull { it.cliente == usuarioActual?.nombre && it.estado != "Entregado" }
 
@@ -106,12 +110,13 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
 
     var usuarioActual by mutableStateOf<Usuario?>(null)
         private set
-    private val scope= CoroutineScope(Dispatchers.IO)
-    fun cargarDatos(){
-        scope.launch{
+    private val scope = CoroutineScope(Dispatchers.IO)
+
+    fun cargarDatos() {
+        scope.launch {
             val usuariosdb = db.usuarioDao().obtenerTodos()
             usuarios.clear()
-            usuarios.addAll(usuariosdb.map { Usuario(it.correo,it.contraseña,it.numero,it.nombre) })
+            usuarios.addAll(usuariosdb.map { Usuario(it.correo, it.contraseña, it.numero, it.nombre, "local") })
 
             val pedidosdb = db.pedidoDao().obtenerTodos()
             pedidos.clear()
@@ -122,7 +127,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                 )
             })
 
-            // Platos agotados que dejó marcados el operador
             val agotados = prefs.getStringSet("agotados", null)
             if (agotados != null) {
                 platos.indices.forEach { i ->
@@ -130,12 +134,26 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                 }
             }
 
-            // Sesión que estaba iniciada
+            // Cargar sesión persistente
             val correoGuardado = prefs.getString("sesion", null)
+            val proveedorGuardado = prefs.getString("sesion_proveedor", "local") ?: "local"
+
             if (correoGuardado == CORREO_OPERADOR) {
-                usuarioActual = Usuario(CORREO_OPERADOR, CLAVE_OPERADOR, "", "Operador")
+                usuarioActual = Usuario(CORREO_OPERADOR, CLAVE_OPERADOR, "", "Operador", "local")
             } else if (correoGuardado != null) {
-                usuarioActual = usuarios.find { it.email == correoGuardado }
+                if (proveedorGuardado == "google") {
+                    val nombreGoogle = prefs.getString("sesion_nombre_google", "Usuario Google") ?: "Usuario Google"
+                    val numeroGoogle = prefs.getString("sesion_numero_google", "") ?: ""
+                    usuarioActual = Usuario(
+                        email = correoGuardado,
+                        password = "",
+                        numero = numeroGoogle,
+                        nombre = nombreGoogle,
+                        proveedor = "google"
+                    )
+                } else {
+                    usuarioActual = usuarios.find { it.email == correoGuardado }
+                }
             }
 
             cargando = false
@@ -153,36 +171,83 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         }
     }
 
-
-    fun registrarUsuario(correo : String, contraseña : String, numero: String, nombre: String) : Boolean{
+    fun registrarUsuario(correo : String, contraseña : String, numero: String, nombre: String) : Boolean {
         if (usuarios.any{it.email == correo}) return false
-        usuarios.add(Usuario(correo,contraseña,numero,nombre))
+        val nuevo = Usuario(correo, contraseña, numero, nombre, "local")
+        usuarios.add(nuevo)
         scope.launch {
-            db.usuarioDao().insertar(UsuarioEntity(correo,contraseña,numero,nombre))
+            db.usuarioDao().insertar(UsuarioEntity(correo, contraseña, numero, nombre))
         }
         return true
     }
 
     fun login(correo: String, contraseña: String): Boolean {
         if (correo == CORREO_OPERADOR && contraseña == CLAVE_OPERADOR) {
-            usuarioActual = Usuario(correo, contraseña, "", "Operador")
-            prefs.edit().putString("sesion", correo).apply()
+            usuarioActual = Usuario(correo, contraseña, "", "Operador", "local")
+            prefs.edit()
+                .putString("sesion", correo)
+                .putString("sesion_proveedor", "local")
+                .apply()
             return true
         }
         val user = usuarios.find { it.email == correo && it.password == contraseña } ?: return false
         usuarioActual = user
-        prefs.edit().putString("sesion", correo).apply()
+        prefs.edit()
+            .putString("sesion", correo)
+            .putString("sesion_proveedor", "local")
+            .apply()
         return true
     }
+
+    // NUEVA FUNCIÓN: Registra / Inicia sesión proveniente de Google Sign-In
+    fun loginConGoogle(nombre: String, correo: String): Boolean {
+        val esAdmin = (correo == CORREO_OPERADOR)
+        val nombreFinal = if (esAdmin) "Operador" else nombre
+        val numeroGuardado = prefs.getString("sesion_numero_google", "") ?: ""
+
+        val usuarioGoogle = Usuario(
+            email = correo,
+            password = "",
+            numero = numeroGuardado,
+            nombre = nombreFinal,
+            proveedor = "google"
+        )
+
+        usuarioActual = usuarioGoogle
+
+        prefs.edit()
+            .putString("sesion", correo)
+            .putString("sesion_proveedor", "google")
+            .putString("sesion_nombre_google", nombreFinal)
+            .apply()
+
+        return true
+    }
+
     fun actualizarPerfil(nombre: String, numero: String): Boolean {
         val actual = usuarioActual ?: return false
         if (esOperador) return false
         val nuevo = actual.copy(nombre = nombre, numero = numero)
 
-        val i = usuarios.indexOfFirst { it.email == actual.email }
-        if (i != -1) usuarios[i] = nuevo
+        // Si es un usuario local, actualizamos la lista local y Room
+        if (actual.proveedor == "local") {
+            val i = usuarios.indexOfFirst { it.email == actual.email }
+            if (i != -1) usuarios[i] = nuevo
 
-        // Los pedidos guardan el nombre del cliente: se actualizan para no perder el pedido activo
+            scope.launch {
+                db.usuarioDao().actualizar(
+                    UsuarioEntity(nuevo.email, nuevo.password, nuevo.numero, nuevo.nombre)
+                )
+            }
+        } else {
+            // Si es usuario de Google, guardamos su nombre y teléfono actualizado en SharedPreferences
+            prefs.edit()
+                .putString("sesion_nombre_google", nombre)
+                .putString("sesion_numero_google", numero)
+                .apply()
+        }
+
+        // Actualizamos el pedido activo con el nuevo nombre de cliente
         pedidos.forEachIndexed { idx, p ->
             if (p.cliente == actual.nombre) {
                 pedidos[idx] = p.copy(cliente = nombre)
@@ -191,18 +256,17 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         }
 
         usuarioActual = nuevo
-        scope.launch {
-            db.usuarioDao().actualizar(
-                UsuarioEntity(nuevo.email, nuevo.password, nuevo.numero, nuevo.nombre)
-            )
-        }
         return true
     }
 
     fun logOut(){
         usuarioActual = null
         limpiarSeleccion()
-        prefs.edit().remove("sesion").apply()
+        prefs.edit()
+            .remove("sesion")
+            .remove("sesion_proveedor")
+            .remove("sesion_nombre_google")
+            .apply()
     }
 
     fun pedidosSinVer(): List<Pedido> = pedidos.filter { !it.visto }
@@ -216,7 +280,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         }
     }
 
-    // Cuenta del operador (para el prototipo)
     private val CORREO_OPERADOR = "operador@lacasajojo.cl"
     private val CLAVE_OPERADOR = "jojo2026"
 
@@ -250,6 +313,7 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                 .apply()
         }
     }
+
     suspend fun validarCorreoRecuperacion(correo: String): Boolean {
         return db.usuarioDao().correoRegistrado(correo.trim())
     }
@@ -266,30 +330,11 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         )
 
         if (filasActualizadas > 0) {
-            // Actualizar también la lista en memoria,
-            // porque login() consulta esta lista.
-            val indice = usuarios.indexOfFirst {
-                it.email == correoLimpio
-            }
-            val usuario = usuarios.find { it.email == correoLimpio }
-
-            if (usuario != null && usuario.password == nuevaContraseña) {
-                return false
-            }
-            val filasActualizadas = db.usuarioDao().cambiarContraseña(
-                correo = correoLimpio,
-                nuevaContraseña = nuevaContraseña
-            )
-
-
+            val indice = usuarios.indexOfFirst { it.email == correoLimpio }
             if (indice != -1) {
-                usuarios[indice] = usuarios[indice].copy(
-                    password = nuevaContraseña
-                )
+                usuarios[indice] = usuarios[indice].copy(password = nuevaContraseña)
             }
-
             return true
-
         }
         return false
     }

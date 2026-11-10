@@ -20,14 +20,33 @@ import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import com.example.nuestraapp.utils.validarNumero
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun CuentaScreen(navController: NavController, appState: AppState) {
+    // Escuchamos activamente los cambios de usuarioActual en AppState
     val usuario = appState.usuarioActual
+    val esGoogle = usuario?.proveedor == "google"
+
     var nombre by remember { mutableStateOf(usuario?.nombre ?: "") }
     var numero by remember { mutableStateOf(usuario?.numero ?: "") }
     var mensaje by remember { mutableStateOf("") }
     var esError by remember { mutableStateOf(false) }
+
+    // Cada vez que usuarioActual deje de ser null, rellenamos los campos
+    LaunchedEffect(usuario) {
+        usuario?.let {
+            if (nombre.isBlank()) nombre = it.nombre
+            if (numero.isBlank()) numero = it.numero
+        }
+    }
+
+    // Si por alguna razón sigue en null al abrir la vista, recargamos los datos
+    LaunchedEffect(Unit) {
+        if (usuario == null) {
+            appState.cargarDatos()
+        }
+    }
 
     Scaffold(
         bottomBar = { BarraNavegacion(navController) }
@@ -55,26 +74,38 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
                 LogoPequeno()
             }
 
+            // Avatar con la primera letra del nombre
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
-                    modifier = Modifier.size(80.dp).background(Dorado, CircleShape),
+                    modifier = Modifier
+                        .size(80.dp)
+                        .background(Dorado, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = usuario?.nombre?.firstOrNull()?.uppercase() ?: "?",
+                        text = (if (nombre.isNotBlank()) nombre else usuario?.nombre)?.firstOrNull()?.uppercase() ?: "U",
                         color = Negro,
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(usuario?.nombre ?: "", style = MaterialTheme.typography.titleMedium)
-                Text(usuario?.email ?: "", style = MaterialTheme.typography.bodySmall)
+
+                // Muestra el nombre o un fallback claro
+                Text(
+                    text = if (nombre.isNotBlank()) nombre else (usuario?.nombre ?: "Usuario"),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = usuario?.email ?: "Sin correo",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
+            // Formulario de Datos Personales
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Superficie)
@@ -91,7 +122,10 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
 
                     OutlinedTextField(
                         value = nombre,
-                        onValueChange = { nombre = it; mensaje = "" },
+                        onValueChange = {
+                            nombre = it
+                            mensaje = ""
+                        },
                         label = { Text("Nombre completo") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -131,7 +165,7 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
                                     esError = true
                                     mensaje = "El nombre no puede estar vacío"
                                 }
-                                !validarNumero(numero) -> {
+                                numero.isNotBlank() && !validarNumero(numero) -> {
                                     esError = true
                                     mensaje = "El número debe tener el formato +56912345678"
                                 }
@@ -143,14 +177,45 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Guardar cambios") }
+                    ) {
+                        Text("Guardar cambios")
+                    }
                 }
             }
 
+            // Se muestra la opción de cambiar contraseña ÚNICAMENTE para usuarios locales
+            if (!esGoogle) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Superficie)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Seguridad",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        OutlinedButton(
+                            onClick = { navController.navigate("validar") },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Cambiar contraseña")
+                        }
+                    }
+                }
+            }
+
+            // Botón de Cerrar Sesión
             OutlinedButton(
                 onClick = {
+                    FirebaseAuth.getInstance().signOut()
                     appState.logOut()
-                    navController.navigate("login") { popUpTo("menu") { inclusive = true } }
+                    navController.navigate("login") {
+                        popUpTo("menu") { inclusive = true }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
