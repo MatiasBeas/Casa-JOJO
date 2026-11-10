@@ -1,6 +1,8 @@
-
 package com.example.nuestraapp.ui.theme.views
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
 import com.example.nuestraapp.ui.theme.theme.Dorado
@@ -60,10 +62,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.VisualTransformation
 import com.example.nuestraapp.ui.theme.theme.Blanco
-import com.example.nuestraapp.utils.correoValido
 
+// --- IMPORTS DE FIREBASE Y GOOGLE SIGN-IN ---
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 
 @Composable
 fun LoginScreen(
@@ -75,10 +83,48 @@ fun LoginScreen(
     var error by remember { mutableStateOf("") }
     var errorContraseña by remember { mutableStateOf("") }
     var errorCorreo by remember { mutableStateOf("") }
-    var pestañaSeleccionada by remember {mutableStateOf("login")}
+    var pestañaSeleccionada by remember { mutableStateOf("login") }
     var contraseñaEnfocada by remember { mutableStateOf(false) }
     var correoEnfocado by remember { mutableStateOf(false) }
     var contraseñaVisible by remember { mutableStateOf(false) }
+
+    // --- INTEGRACIÓN GOOGLE SIGN-IN ---
+    val context = LocalContext.current
+    val auth = remember { FirebaseAuth.getInstance() }
+
+    // Remplaza este valor por tu "ID de cliente web" que copias de Firebase Auth -> Google
+    val webClientId = "877753860885-ea5h0dns0le920shf2qntuji93j6mdks.apps.googleusercontent.com"
+
+    val launcherGoogle = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            val account = task.getResult(ApiException::class.java)!!
+            val credential = GoogleAuthProvider.getCredential(account.idToken!!, null)
+
+            // Autenticamos en Firebase
+            auth.signInWithCredential(credential)
+                .addOnCompleteListener { taskAuth ->
+                    if (taskAuth.isSuccessful) {
+                        val usuarioFirebase = auth.currentUser
+                        val email = usuarioFirebase?.email ?: ""
+                        val nombre = usuarioFirebase?.displayName ?: "Usuario Google"
+
+                        // Si requieres registrar/cargar el usuario en tu AppState local:
+                        // appState.loginConGoogle(nombre, email) 
+
+                        navController.navigate(if (appState.esOperador) "operador" else "menu") {
+                            popUpTo("login") { inclusive = true }
+                        }
+                    } else {
+                        error = "Error al vincular la sesión con Firebase"
+                    }
+                }
+        } catch (e: ApiException) {
+            Toast.makeText(context, "Inicio de sesión cancelado o fallido: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Scaffold(
         containerColor = Negro,
@@ -94,7 +140,6 @@ fun LoginScreen(
             contentAlignment = Alignment.Center
         ) {
 
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,17 +152,16 @@ fun LoginScreen(
                         id = R.drawable.logo_jojo
                     ),
                     contentDescription = "Logo de La Casa JoJo",
-                    modifier = Modifier.size(200.dp),
+                    modifier = Modifier.size(140.dp),
                     contentScale = ContentScale.Fit
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "Almuerzos caseros, listos a tu hora",
                     color = TextoClaro,
                     fontSize = 15.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-
 
                 Column(
                     modifier = Modifier
@@ -209,7 +253,7 @@ fun LoginScreen(
                                     errorCorreo = "El correo es obligatorio"
                                 }
                             },
-                        placeholder = {Text("Ingrese su correo electronico")},
+                        placeholder = { Text("Ingrese su correo electronico") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email
@@ -283,27 +327,20 @@ fun LoginScreen(
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp
                         )
-
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
                             when {
-                                correo.isBlank() ||
-                                        contraseña.isBlank() -> {
-                                    error =
-                                        "Campos obligatorios, por favor ingresa su correo y contraseña"
+                                correo.isBlank() || contraseña.isBlank() -> {
+                                    error = "Campos obligatorios, por favor ingresa su correo y contraseña"
                                 }
 
                                 contraseña.length < 4 -> {
-                                    error =
-                                        "La contraseña debe tener al menos 4 caracteres"
+                                    error = "La contraseña debe tener al menos 4 caracteres"
                                 }
 
-                                appState.login(
-                                    correo.trim(),
-                                    contraseña
-                                ) -> {
+                                appState.login(correo.trim(), contraseña) -> {
                                     error = ""
                                     navController.navigate(if (appState.esOperador) "operador" else "menu") {
                                         popUpTo("login") { inclusive = true }
@@ -311,8 +348,7 @@ fun LoginScreen(
                                 }
 
                                 else -> {
-                                    error =
-                                        "Usuario y/o contraseña incorrectos"
+                                    error = "Usuario y/o contraseña incorrectos"
                                 }
                             }
                         },
@@ -334,11 +370,20 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("O")
                     Spacer(modifier = Modifier.height(8.dp))
+
+                    // --- BOTÓN DE GOOGLE CONECTADO A FIREBASE ---
                     OutlinedButton(
                         onClick = {
-                            // Aquí irá el inicio de sesión con Google
+                            val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                .requestIdToken(webClientId)
+                                .requestEmail()
+                                .build()
+                            val client = GoogleSignIn.getClient(context, gso)
+                            launcherGoogle.launch(client.signInIntent)
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Blanco,
                             contentColor = Negro
@@ -360,6 +405,7 @@ fun LoginScreen(
                             Text("Continuar con Google")
                         }
                     }
+
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
                         onClick = {
@@ -376,9 +422,6 @@ fun LoginScreen(
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-
-
-
                 }
             }
         }

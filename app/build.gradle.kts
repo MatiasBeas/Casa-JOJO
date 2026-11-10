@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("com.google.gms.google-services")
 
 }
 
@@ -40,6 +41,19 @@ android {
 }
 
 dependencies {
+
+    implementation(platform("com.google.firebase:firebase-bom:33.0.0"))
+
+    // Autenticación de Firebase (Google Sign-In)
+    implementation("com.google.firebase:firebase-auth-ktx")
+
+    // Base de datos Firestore (para el menú dinámico)
+    implementation("com.google.firebase:firebase-firestore-ktx")
+
+    // ------------------------------------------------------------------
+    // Librería de Google Play Services (para la ventana de inicio de sesión con Google)
+    // ------------------------------------------------------------------
+    implementation("com.google.android.gms:play-services-auth:21.0.0")
 
     implementation("androidx.compose.material:material-icons-core:1.7.8")
 
