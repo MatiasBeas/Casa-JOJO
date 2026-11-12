@@ -1,25 +1,26 @@
 package com.example.nuestraapp.ui.theme.views
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import com.example.nuestraapp.data.AppState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
+
+private fun dineroMenu(n: Int) = "\$" + "%,d".format(n).replace(",", ".")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +30,9 @@ fun MenuScreen(navController: NavController, appState: AppState) {
     val ensalada = appState.ensaladaElegida
     var mensaje by remember { mutableStateOf("") }
     var esError by remember { mutableStateOf(false) }
+
+    // Precios únicos dinámicos ordenados de menor a mayor
+    val preciosDisponibles = appState.platos.map { it.precio }.distinct().sorted()
 
     Scaffold(
         bottomBar = { BarraNavegacion(navController) }
@@ -62,13 +66,14 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                 Text("Menú del día", style = MaterialTheme.typography.titleMedium)
             }
 
-            // Platos agrupados por precio
-            listOf(4600, 4800).forEach { precio ->
+            // Platos agrupados dinámicamente por cada precio existente en el menú
+            preciosDisponibles.forEach { precio ->
+                val precioTexto = dineroMenu(precio)
                 item {
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (precio == 4600) "\$4.600" else "\$4.800",
+                            precioTexto,
                             color = Negro,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -77,16 +82,20 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            "Escoge tu menú de " + (if (precio == 4600) "\$4.600" else "\$4.800"),
+                            "Escoge tu menú de $precioTexto",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
-                items(appState.platos.filter { it.precio == precio }) { plato ->
+                items(
+                    items = appState.platos.filter { it.precio == precio },
+                    key = { it.nombre }
+                ) { plato ->
                     TarjetaOpcion(
                         titulo = plato.nombre,
                         seleccionado = platoElegido == plato.nombre,
                         agotado = plato.agotado,
+                        stock = plato.stock,
                         onClick = { appState.platoElegido = plato.nombre }
                     )
                 }
@@ -105,16 +114,20 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            items(appState.agregados) { agregado ->
+            items(
+                items = appState.agregados,
+                key = { it.nombre }
+            ) { agregado ->
                 TarjetaOpcion(
-                    titulo = agregado,
-                    seleccionado = agregadosElegidos.contains(agregado),
+                    titulo = agregado.nombre,
+                    seleccionado = agregadosElegidos.contains(agregado.nombre),
+                    agotado = !agregado.disponible,
                     esCheck = true,
                     onClick = {
-                        if (agregadosElegidos.contains(agregado)) {
-                            agregadosElegidos.remove(agregado)
+                        if (agregadosElegidos.contains(agregado.nombre)) {
+                            agregadosElegidos.remove(agregado.nombre)
                         } else if (agregadosElegidos.size < 2) {
-                            agregadosElegidos.add(agregado)
+                            agregadosElegidos.add(agregado.nombre)
                         } else {
                             esError = true
                             mensaje = "Máximo 2 agregados"
@@ -171,6 +184,7 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                 ) {
                     Text("Continuar con el pedido", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -182,6 +196,7 @@ fun TarjetaOpcion(
     seleccionado: Boolean,
     onClick: () -> Unit,
     agotado: Boolean = false,
+    stock: Int? = null,
     esCheck: Boolean = false
 ) {
     Card(
@@ -216,6 +231,7 @@ fun TarjetaOpcion(
             }
             Spacer(Modifier.width(12.dp))
             Text(titulo, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+
             if (agotado) {
                 Text(
                     "Agotado",
@@ -224,6 +240,21 @@ fun TarjetaOpcion(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.error, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            } else if (stock != null) {
+                val pocasUnidades = stock <= 3
+                Text(
+                    text = if (pocasUnidades) "¡Quedan $stock!" else "Quedan $stock",
+                    color = if (pocasUnidades) Dorado else Color(0xFF22C55E),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(
+                            if (pocasUnidades) Dorado.copy(alpha = 0.18f)
+                            else Color(0xFF22C55E).copy(alpha = 0.15f),
+                            RoundedCornerShape(8.dp)
+                        )
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }

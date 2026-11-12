@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.nuestraapp.data.AgregadoItem
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.data.Pedido
 import com.example.nuestraapp.data.Plato
@@ -32,7 +36,6 @@ private val Verde = Color(0xFF22C55E)
 
 private fun dinero(n: Int) = "\$" + "%,d".format(n).replace(",", ".")
 
-// Color de cada estado de la comanda
 private fun colorEstado(estado: String): Color = when (estado) {
     "Recibido" -> Color(0xFF60A5FA)
     "En Preparación" -> Dorado
@@ -62,17 +65,17 @@ fun OperadorScreen(navController: NavController, appState: AppState) {
 
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(comandas) {
         val nuevos = appState.pedidosSinVer()
         if (nuevos.isNotEmpty()) {
-            val titulo = if (nuevos.size == 1) "Nuevo pedido" else "Nuevos pedidos"
+            val titulo = if (nuevos.size == 1) "Nuevo pedido" else "Nuevos pedidos (${nuevos.size})"
             val texto = if (nuevos.size == 1) {
                 val p = nuevos.first()
-                "#${p.id} · ${p.cliente}: ${p.cantidad}× ${p.plato}, retiro a las ${p.hora}"
+                "#${p.id} · ${p.cliente}: ${p.cantidad}× ${p.plato} (Retiro ${p.hora})"
             } else {
                 "Tienes ${nuevos.size} pedidos nuevos por preparar"
             }
-            Notificaciones.mostrar(context, 1, titulo, texto)
+            Notificaciones.mostrar(context, 1001, titulo, texto)
             appState.marcarPedidosVistos()
         }
     }
@@ -136,15 +139,53 @@ fun OperadorScreen(navController: NavController, appState: AppState) {
 
             item {
                 Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Gestión de stock",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Dorado,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = { navController.navigate("agregar_plato") },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Dorado,
+                            contentColor = Negro
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Agregar al menú",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Agregar ítem", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+
+            items(appState.platos.toList(), key = { it.nombre }) { plato ->
+                FilaStock(plato, appState)
+            }
+
+            item {
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    "Gestión de stock",
+                    "Gestión de agregados",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Dorado
                 )
             }
-            items(appState.platos.toList(), key = { it.nombre }) { plato ->
-                FilaStock(plato, appState)
+
+            items(appState.agregados.toList(), key = { it.nombre }) { agregado ->
+                FilaAgregado(agregado, appState)
             }
 
             item {
@@ -206,7 +247,6 @@ private fun TarjetaComanda(pedido: Pedido, appState: AppState) {
         colors = CardDefaults.cardColors(containerColor = Superficie)
     ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            // Franja con el color del estado
             Box(
                 modifier = Modifier
                     .width(6.dp)
@@ -245,6 +285,14 @@ private fun TarjetaComanda(pedido: Pedido, appState: AppState) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text("#${pedido.id} · ${pedido.cliente}", style = MaterialTheme.typography.bodySmall)
+                if (pedido.telefono.isNotBlank()) {
+                    Text(
+                        text = "Tel: ${pedido.telefono}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Dorado,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
                 Text(pedido.detalle)
                 if (pedido.notas.isNotEmpty()) {
                     Text(
@@ -294,6 +342,31 @@ private fun TarjetaComanda(pedido: Pedido, appState: AppState) {
 
 @Composable
 private fun FilaStock(plato: Plato, appState: AppState) {
+    var confirmarEliminar by remember { mutableStateOf(false) }
+
+    if (confirmarEliminar) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminar = false },
+            title = { Text("Eliminar plato") },
+            text = { Text("¿Quitar \"${plato.nombre}\" del menú de hoy?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        appState.eliminarPlato(plato.nombre)
+                        confirmarEliminar = false
+                    }
+                ) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarEliminar = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -302,29 +375,150 @@ private fun FilaStock(plato: Plato, appState: AppState) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(plato.nombre, fontWeight = FontWeight.Medium)
-                Text(dinero(plato.precio), style = MaterialTheme.typography.bodySmall, color = Dorado)
-            }
-            if (plato.agotado) {
-                Etiqueta("Agotado", MaterialTheme.colorScheme.error, Color.White)
-                Spacer(Modifier.width(8.dp))
-                Button(
-                    onClick = { appState.alternarAgotado(plato.nombre) },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
-                ) { Text("Reponer", fontWeight = FontWeight.Bold) }
-            } else {
-                OutlinedButton(
-                    onClick = { appState.alternarAgotado(plato.nombre) },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Marcar agotado", color = MaterialTheme.colorScheme.error)
+                    Text(dinero(plato.precio), style = MaterialTheme.typography.bodySmall, color = Dorado)
+                    if (plato.agotado) {
+                        Etiqueta("Agotado", MaterialTheme.colorScheme.error, Color.White)
+                    } else {
+                        Text(
+                            "Quedan ${plato.stock}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (plato.stock <= 3) Dorado else Verde,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
+            }
+
+            // Controles numéricos - / +
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { appState.actualizarStock(plato.nombre, plato.stock - 1) },
+                    enabled = plato.stock > 0,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(36.dp),
+                    border = BorderStroke(1.dp, Dorado)
+                ) {
+                    Text("-", color = Dorado, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+
+                Text(
+                    "${plato.stock}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.widthIn(min = 24.dp),
+                    textAlign = TextAlign.Center
+                )
+
+                Button(
+                    onClick = { appState.actualizarStock(plato.nombre, plato.stock + 1) },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(36.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
+                ) {
+                    Text("+", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+
+                IconButton(
+                    onClick = { confirmarEliminar = true },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Eliminar plato",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaAgregado(agregado: AgregadoItem, appState: AppState) {
+    var confirmarEliminar by remember { mutableStateOf(false) }
+
+    if (confirmarEliminar) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminar = false },
+            title = { Text("Eliminar agregado") },
+            text = { Text("¿Quitar \"${agregado.nombre}\" de los agregados de hoy?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        appState.eliminarAgregado(agregado.nombre)
+                        confirmarEliminar = false
+                    }
+                ) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarEliminar = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Superficie)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(agregado.nombre, fontWeight = FontWeight.Medium)
+                if (!agregado.disponible) {
+                    Spacer(Modifier.height(4.dp))
+                    Etiqueta("Agotado", MaterialTheme.colorScheme.error, Color.White)
+                }
+            }
+
+            OutlinedButton(
+                onClick = { appState.alternarAgregadoDisponible(agregado.nombre, !agregado.disponible) },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(
+                    1.5.dp,
+                    if (agregado.disponible) MaterialTheme.colorScheme.error else Verde
+                )
+            ) {
+                Text(
+                    if (agregado.disponible) "Marcar agotado" else "Reponer",
+                    color = if (agregado.disponible) MaterialTheme.colorScheme.error else Verde,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(Modifier.width(4.dp))
+
+            IconButton(
+                onClick = { confirmarEliminar = true },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Eliminar agregado",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

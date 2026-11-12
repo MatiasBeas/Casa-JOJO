@@ -111,8 +111,8 @@ fun LoginScreen(
                         val email = usuarioFirebase?.email ?: ""
                         val nombre = usuarioFirebase?.displayName ?: "Usuario Google"
 
-                        // Si requieres registrar/cargar el usuario en tu AppState local:
-                        // appState.loginConGoogle(nombre, email) 
+                        // Descomentamos esta línea para guardar el usuario en AppState ANTES de ir al menú
+                        appState.loginConGoogle(nombre, email)
 
                         navController.navigate(if (appState.esOperador) "operador" else "menu") {
                             popUpTo("login") { inclusive = true }

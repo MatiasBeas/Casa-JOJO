@@ -24,27 +24,35 @@ import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun CuentaScreen(navController: NavController, appState: AppState) {
-    // Escuchamos activamente los cambios de usuarioActual en AppState
+    // 1. Leemos de AppState y de FirebaseAuth al mismo tiempo
+    val firebaseUser = remember { FirebaseAuth.getInstance().currentUser }
     val usuario = appState.usuarioActual
-    val esGoogle = usuario?.proveedor == "google"
 
-    var nombre by remember { mutableStateOf(usuario?.nombre ?: "") }
-    var numero by remember { mutableStateOf(usuario?.numero ?: "") }
+    // Detecta si es de Google por AppState o por el proveedor directo de Firebase
+    val esGoogle = usuario?.proveedor == "google" ||
+            firebaseUser?.providerData?.any { it.providerId == "google.com" } == true
+
+    // 2. Garantizamos valores iniciales inmediatos (nunca quedan vacíos si Firebase tiene sesión)
+    val correoMostrar = usuario?.email?.takeIf { it.isNotBlank() } ?: firebaseUser?.email ?: ""
+    val nombreInicial = usuario?.nombre?.takeIf { it.isNotBlank() } ?: firebaseUser?.displayName ?: ""
+    val numeroInicial = usuario?.numero ?: ""
+
+    var nombre by remember { mutableStateOf(nombreInicial) }
+    var numero by remember { mutableStateOf(numeroInicial) }
     var mensaje by remember { mutableStateOf("") }
     var esError by remember { mutableStateOf(false) }
 
-    // Cada vez que usuarioActual deje de ser null, rellenamos los campos
-    LaunchedEffect(usuario) {
-        usuario?.let {
-            if (nombre.isBlank()) nombre = it.nombre
-            if (numero.isBlank()) numero = it.numero
-        }
-    }
-
-    // Si por alguna razón sigue en null al abrir la vista, recargamos los datos
-    LaunchedEffect(Unit) {
-        if (usuario == null) {
-            appState.cargarDatos()
+    // 3. Sincroniza en cuanto AppState actualice o si necesitamos restaurar la sesión en memoria
+    LaunchedEffect(usuario, firebaseUser) {
+        if (usuario != null) {
+            if (nombre.isBlank()) nombre = usuario.nombre
+            if (numero.isBlank()) numero = usuario.numero
+        } else if (firebaseUser != null && esGoogle) {
+            // Si AppState estaba vacío pero Firebase sigue activo, lo sincronizamos
+            val nomFb = firebaseUser.displayName ?: "Usuario"
+            val mailFb = firebaseUser.email ?: ""
+            if (nombre.isBlank()) nombre = nomFb
+            appState.loginConGoogle(nombre = nomFb, correo = mailFb)
         }
     }
 
@@ -86,7 +94,7 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = (if (nombre.isNotBlank()) nombre else usuario?.nombre)?.firstOrNull()?.uppercase() ?: "U",
+                        text = nombre.firstOrNull()?.uppercase() ?: "U",
                         color = Negro,
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold
@@ -94,13 +102,12 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
                 }
                 Spacer(Modifier.height(8.dp))
 
-                // Muestra el nombre o un fallback claro
                 Text(
-                    text = if (nombre.isNotBlank()) nombre else (usuario?.nombre ?: "Usuario"),
+                    text = nombre.ifBlank { "Usuario" },
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = usuario?.email ?: "Sin correo",
+                    text = correoMostrar.ifBlank { "Sin correo" },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -132,7 +139,7 @@ fun CuentaScreen(navController: NavController, appState: AppState) {
                     )
 
                     OutlinedTextField(
-                        value = usuario?.email ?: "",
+                        value = correoMostrar,
                         onValueChange = {},
                         label = { Text("Correo electrónico") },
                         enabled = false,

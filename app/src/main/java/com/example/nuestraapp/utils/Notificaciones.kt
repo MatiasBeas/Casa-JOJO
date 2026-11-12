@@ -12,7 +12,6 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.example.nuestraapp.MainActivity
 
 object Notificaciones {
@@ -22,15 +21,19 @@ object Notificaciones {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val canal = NotificationChannel(
                 CANAL_ID, "Pedidos", NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = "Avisos de pedidos de La Casa JoJo" }
+            ).apply {
+                description = "Avisos de pedidos de La Casa JoJo"
+                enableVibration(true)
+            }
             context.getSystemService(NotificationManager::class.java)
                 ?.createNotificationChannel(canal)
         }
     }
 
     @SuppressLint("MissingPermission")
-    @androidx.annotation.RequiresPermission(android.Manifest.permission.POST_NOTIFICATIONS)
     fun mostrar(context: Context, id: Int, titulo: String, texto: String) {
+        crearCanal(context)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ActivityCompat.checkSelfPermission(
                     context,
@@ -42,11 +45,11 @@ object Notificaciones {
         }
 
         val abrirApp = PendingIntent.getActivity(
-            context, 0,
+            context, id,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
-            PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         val notificacion = NotificationCompat.Builder(context, CANAL_ID)
@@ -55,6 +58,7 @@ object Notificaciones {
             .setContentText(texto)
             .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(abrirApp)
             .setAutoCancel(true)
             .build()

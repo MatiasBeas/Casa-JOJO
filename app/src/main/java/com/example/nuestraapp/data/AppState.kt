@@ -1,28 +1,44 @@
 package com.example.nuestraapp.data
 
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.example.nuestraapp.data.room.AppDataBase
+import com.example.nuestraapp.data.room.PedidoEntity
 import com.example.nuestraapp.data.room.UsuarioEntity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import com.example.nuestraapp.data.room.PedidoEntity
-import android.content.SharedPreferences
 
-// Agregamos el campo 'proveedor' ("local" o "google") con valor por defecto "local"
 data class Usuario(
     val email: String,
-    val password : String,
-    val numero : String,
-    val nombre : String,
+    val password: String,
+    val numero: String,
+    val nombre: String,
     val proveedor: String = "local"
 )
 
-data class Plato(val nombre: String, val precio: Int, val agotado: Boolean = false)
+data class Plato(
+    val nombre: String,
+    val precio: Int,
+    val stock: Int = 10
+) {
+    val agotado: Boolean get() = stock <= 0
+}
+
+data class AgregadoItem(
+    val nombre: String,
+    val disponible: Boolean = true
+)
+
 data class Seleccion(val plato: String, val agregados: List<String>, val ensalada: String?)
+
 data class Pedido(
     val id: Int,
     val cliente: String,
@@ -36,28 +52,41 @@ data class Pedido(
     val estado: String = "Recibido",
     val pagado: Boolean = false,
     val visto: Boolean = false,
-    val notificadoListo: Boolean = false
+    val notificadoListo: Boolean = false,
+    val telefono: String = ""
 )
 
-class AppState(private val db : AppDataBase, private val prefs: SharedPreferences) {
+class AppState(private val db: AppDataBase, private val prefs: SharedPreferences) {
+
+    private val firestore = FirebaseFirestore.getInstance()
+    private var pedidosListener: ListenerRegistration? = null
+    private var menuListener: ListenerRegistration? = null
+    private var agregadosListener: ListenerRegistration? = null
 
     var cargando by mutableStateOf(true)
         private set
     val usuarios = mutableStateListOf<Usuario>()
 
-    val platos = mutableStateListOf(
-        Plato("Guatitas a la jardinera", 4600),
-        Plato("Cerdo mongol", 4600),
-        Plato("Filete de pollo", 4600, agotado = true),
-        Plato("Tortilla de porotos verdes", 4600),
-        Plato("Pollo asado", 4800),
-        Plato("Carne al jugo", 4800)
+    private val platosBase = listOf(
+        Plato("Guatitas a la jardinera", 4600, stock = 10),
+        Plato("Cerdo mongol", 4600, stock = 10),
+        Plato("Filete de pollo", 4600, stock = 0),
+        Plato("Tortilla de porotos verdes", 4600, stock = 10),
+        Plato("Pollo asado", 4800, stock = 10),
+        Plato("Carne al jugo", 4800, stock = 10)
     )
 
-    val agregados = listOf(
+    private val agregadosBase = listOf(
         "Puré (natural)", "Arroz normal", "Arroz integral",
         "Verduras salteadas", "Fideos blancos", "Fideos al pesto"
     )
+
+    val platos = mutableStateListOf<Plato>().apply { addAll(platosBase) }
+
+    val agregados = mutableStateListOf<AgregadoItem>().apply {
+        addAll(agregadosBase.map { AgregadoItem(it, disponible = true) })
+    }
+
     val ensaladas = listOf("Mix de ensaladas")
 
     var platoElegido by mutableStateOf<String?>(null)
@@ -72,23 +101,38 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         agregadosElegidos.clear()
         ensaladaElegida = null
     }
+
     val pedidos = mutableStateListOf<Pedido>()
 
-    val pedidoActivo: Pedido?
-        get() = pedidos.lastOrNull { it.cliente == usuarioActual?.nombre && it.estado != "Entregado" }
+    // Todos los pedidos del cliente actual que aún no han sido entregados
+    val pedidosActivosCliente: List<Pedido>
+        get() = pedidos.filter {
+            it.cliente == usuarioActual?.nombre && it.estado != "Entregado"
+        }.sortedBy { it.hora }
 
     fun confirmarPedido(cantidad: Int, hora: String, notas: String, pago: String) {
         val sel = seleccion ?: return
-        val precio = platos.first { it.nombre == sel.plato }.precio
+        val platoActual = platos.firstOrNull { it.nombre == sel.plato } ?: return
         val detalle = (if (sel.agregados.isEmpty()) "Sin agregados" else sel.agregados.joinToString(", ")) +
                 " · " + (sel.ensalada ?: "Sin ensalada")
+
+        val idUnico = ((System.currentTimeMillis() % 900000) + 100000).toInt()
+
         val pedido = Pedido(
-            id = (pedidos.maxOfOrNull { it.id } ?: 100) + 1, cliente = usuarioActual?.nombre ?: "",
-            plato = sel.plato, detalle = detalle, cantidad = cantidad,
-            hora = hora, notas = notas, pago = pago, total = precio * cantidad
+            id = idUnico,
+            cliente = usuarioActual?.nombre ?: "",
+            plato = sel.plato,
+            detalle = detalle,
+            cantidad = cantidad,
+            hora = hora,
+            notas = notas,
+            pago = pago,
+            total = platoActual.precio * cantidad,
+            telefono = usuarioActual?.numero ?: ""
         )
         pedidos.add(pedido)
         guardarPedido(pedido)
+        actualizarStock(platoActual.nombre, platoActual.stock - cantidad)
         limpiarSeleccion()
     }
 
@@ -127,13 +171,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                 )
             })
 
-            val agotados = prefs.getStringSet("agotados", null)
-            if (agotados != null) {
-                platos.indices.forEach { i ->
-                    platos[i] = platos[i].copy(agotado = platos[i].nombre in agotados)
-                }
-            }
-
             // Cargar sesión persistente
             val correoGuardado = prefs.getString("sesion", null)
             val proveedorGuardado = prefs.getString("sesion_proveedor", "local") ?: "local"
@@ -156,8 +193,185 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                 }
             }
 
+            iniciarEscuchaEnTiempoReal()
             cargando = false
         }
+    }
+
+    fun iniciarEscuchaEnTiempoReal() {
+        pedidosListener?.remove()
+        menuListener?.remove()
+        agregadosListener?.remove()
+
+        // 1. Escuchar todos los pedidos en tiempo real desde Firestore
+        pedidosListener = firestore.collection("pedidos")
+            .addSnapshotListener { snapshots, error ->
+                if (error != null || snapshots == null) return@addSnapshotListener
+
+                val pedidosNube = snapshots.documents.mapNotNull { doc ->
+                    val id = doc.getLong("id")?.toInt() ?: return@mapNotNull null
+                    Pedido(
+                        id = id,
+                        cliente = doc.getString("cliente") ?: "",
+                        plato = doc.getString("plato") ?: "",
+                        cantidad = doc.getLong("cantidad")?.toInt() ?: 1,
+                        detalle = doc.getString("detalle") ?: "",
+                        notas = doc.getString("notas") ?: "",
+                        pago = doc.getString("pago") ?: "",
+                        hora = doc.getString("hora") ?: "",
+                        total = doc.getLong("total")?.toInt() ?: 0,
+                        estado = doc.getString("estado") ?: "Recibido",
+                        pagado = doc.getBoolean("pagado") ?: false,
+                        visto = doc.getBoolean("visto") ?: false,
+                        notificadoListo = doc.getBoolean("notificadoListo") ?: false,
+                        telefono = doc.getString("telefono") ?: ""
+                    )
+                }.sortedBy { it.id }
+
+                pedidos.clear()
+                pedidos.addAll(pedidosNube)
+
+                scope.launch {
+                    pedidosNube.forEach { p ->
+                        db.pedidoDao().guardar(
+                            PedidoEntity(
+                                p.id, p.cliente, p.plato, p.cantidad, p.detalle, p.notas,
+                                p.pago, p.hora, p.total, p.estado, p.pagado, p.visto, p.notificadoListo
+                            )
+                        )
+                    }
+                }
+            }
+
+        // 2. Escuchar platos y stock en tiempo real desde la colección "menu"
+        menuListener = firestore.collection("menu")
+            .addSnapshotListener { snapshots, error ->
+                if (error != null || snapshots == null) return@addSnapshotListener
+
+                if (snapshots.isEmpty && !snapshots.metadata.isFromCache && !prefs.getBoolean("menu_inicializado", false)) {
+                    prefs.edit().putBoolean("menu_inicializado", true).apply()
+                    platosBase.forEach { p ->
+                        agregarPlato(p.nombre, p.precio, p.stock)
+                    }
+                    return@addSnapshotListener
+                }
+
+                val platosNube = snapshots.documents.mapNotNull { doc ->
+                    val nombre = doc.getString("nombre") ?: return@mapNotNull null
+                    val precio = doc.getLong("precio")?.toInt() ?: 0
+                    val stock = doc.getLong("stock")?.toInt() ?: 0
+                    Plato(nombre = nombre, precio = precio, stock = stock)
+                }.sortedBy { it.nombre }
+
+                if (platosNube.isNotEmpty() || !snapshots.metadata.isFromCache) {
+                    platos.clear()
+                    platos.addAll(platosNube)
+
+                    if (platoElegido != null && platos.none { it.nombre == platoElegido && !it.agotado }) {
+                        platoElegido = null
+                    }
+                }
+            }
+
+        // 3. Escuchar agregados en tiempo real desde la colección "agregados"
+        agregadosListener = firestore.collection("agregados")
+            .addSnapshotListener { snapshots, error ->
+                if (error != null || snapshots == null) return@addSnapshotListener
+
+                if (snapshots.isEmpty && !snapshots.metadata.isFromCache && !prefs.getBoolean("agregados_inicializados", false)) {
+                    prefs.edit().putBoolean("agregados_inicializados", true).apply()
+                    agregadosBase.forEach { nombre ->
+                        agregarAgregado(nombre)
+                    }
+                    return@addSnapshotListener
+                }
+
+                val agregadosNube = snapshots.documents.mapNotNull { doc ->
+                    val nombre = doc.getString("nombre") ?: return@mapNotNull null
+                    val disponible = doc.getBoolean("disponible") ?: true
+                    AgregadoItem(nombre = nombre, disponible = disponible)
+                }.sortedBy { it.nombre }
+
+                if (agregadosNube.isNotEmpty() || !snapshots.metadata.isFromCache) {
+                    agregados.clear()
+                    agregados.addAll(agregadosNube)
+
+                    // Si un agregado elegido se agotó en vivo, lo quitamos de la selección
+                    val disponibles = agregadosNube.filter { it.disponible }.map { it.nombre }.toSet()
+                    agregadosElegidos.removeAll { it !in disponibles }
+                }
+            }
+    }
+
+    fun agregarPlato(nombre: String, precio: Int, stock: Int) {
+        val nombreLimpio = nombre.trim()
+        if (nombreLimpio.isEmpty()) return
+
+        val stockFinal = stock.coerceAtLeast(0)
+        val i = platos.indexOfFirst { it.nombre.equals(nombreLimpio, ignoreCase = true) }
+        if (i != -1) {
+            platos[i] = Plato(nombreLimpio, precio, stockFinal)
+        } else {
+            platos.add(Plato(nombreLimpio, precio, stockFinal))
+        }
+
+        val datos = hashMapOf(
+            "nombre" to nombreLimpio,
+            "precio" to precio,
+            "stock" to stockFinal
+        )
+        firestore.collection("menu").document(nombreLimpio).set(datos)
+    }
+
+    fun eliminarPlato(nombre: String) {
+        platos.removeAll { it.nombre == nombre }
+        if (platoElegido == nombre) platoElegido = null
+        firestore.collection("menu").document(nombre).delete()
+    }
+
+    fun actualizarStock(nombre: String, nuevoStock: Int) {
+        val stockFinal = nuevoStock.coerceAtLeast(0)
+        val i = platos.indexOfFirst { it.nombre == nombre }
+        if (i != -1) {
+            platos[i] = platos[i].copy(stock = stockFinal)
+            if (stockFinal == 0 && platoElegido == nombre) platoElegido = null
+        }
+        firestore.collection("menu").document(nombre)
+            .update("stock", stockFinal)
+    }
+
+    fun agregarAgregado(nombre: String) {
+        val nombreLimpio = nombre.trim()
+        if (nombreLimpio.isEmpty()) return
+
+        val i = agregados.indexOfFirst { it.nombre.equals(nombreLimpio, ignoreCase = true) }
+        if (i != -1) {
+            agregados[i] = AgregadoItem(nombreLimpio, disponible = true)
+        } else {
+            agregados.add(AgregadoItem(nombreLimpio, disponible = true))
+        }
+
+        val datos = hashMapOf(
+            "nombre" to nombreLimpio,
+            "disponible" to true
+        )
+        firestore.collection("agregados").document(nombreLimpio).set(datos)
+    }
+
+    fun alternarAgregadoDisponible(nombre: String, disponible: Boolean) {
+        val i = agregados.indexOfFirst { it.nombre == nombre }
+        if (i != -1) {
+            agregados[i] = agregados[i].copy(disponible = disponible)
+            if (!disponible) agregadosElegidos.remove(nombre)
+        }
+        firestore.collection("agregados").document(nombre)
+            .update("disponible", disponible)
+    }
+
+    fun eliminarAgregado(nombre: String) {
+        agregados.removeAll { it.nombre == nombre }
+        agregadosElegidos.remove(nombre)
+        firestore.collection("agregados").document(nombre).delete()
     }
 
     private fun guardarPedido(p: Pedido) {
@@ -169,15 +383,43 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                 )
             )
         }
+
+        val datosPedido = hashMapOf(
+            "id" to p.id,
+            "cliente" to p.cliente,
+            "telefono" to p.telefono,
+            "plato" to p.plato,
+            "cantidad" to p.cantidad,
+            "detalle" to p.detalle,
+            "notas" to p.notas,
+            "pago" to p.pago,
+            "hora" to p.hora,
+            "total" to p.total,
+            "estado" to p.estado,
+            "pagado" to p.pagado,
+            "visto" to p.visto,
+            "notificadoListo" to p.notificadoListo
+        )
+        firestore.collection("pedidos").document(p.id.toString()).set(datosPedido, SetOptions.merge())
     }
 
-    fun registrarUsuario(correo : String, contraseña : String, numero: String, nombre: String) : Boolean {
-        if (usuarios.any{it.email == correo}) return false
+    fun registrarUsuario(correo: String, contraseña: String, numero: String, nombre: String): Boolean {
+        if (usuarios.any { it.email == correo }) return false
         val nuevo = Usuario(correo, contraseña, numero, nombre, "local")
         usuarios.add(nuevo)
         scope.launch {
             db.usuarioDao().insertar(UsuarioEntity(correo, contraseña, numero, nombre))
         }
+
+        val datosUsuario = hashMapOf(
+            "nombre" to nombre,
+            "correo" to correo,
+            "numero" to numero,
+            "proveedor" to "local",
+            "esOperador" to false
+        )
+        firestore.collection("usuarios").document(correo).set(datosUsuario)
+
         return true
     }
 
@@ -199,13 +441,12 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         return true
     }
 
-    // NUEVA FUNCIÓN: Registra / Inicia sesión proveniente de Google Sign-In
     fun loginConGoogle(nombre: String, correo: String): Boolean {
         val esAdmin = (correo == CORREO_OPERADOR)
         val nombreFinal = if (esAdmin) "Operador" else nombre
         val numeroGuardado = prefs.getString("sesion_numero_google", "") ?: ""
 
-        val usuarioGoogle = Usuario(
+        usuarioActual = Usuario(
             email = correo,
             password = "",
             numero = numeroGuardado,
@@ -213,13 +454,44 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
             proveedor = "google"
         )
 
-        usuarioActual = usuarioGoogle
-
         prefs.edit()
             .putString("sesion", correo)
             .putString("sesion_proveedor", "google")
             .putString("sesion_nombre_google", nombreFinal)
             .apply()
+
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != null) {
+            firestore.collection("usuarios").document(uid).get()
+                .addOnSuccessListener { doc ->
+                    if (doc.exists()) {
+                        val nombreNube = doc.getString("nombre")?.takeIf { it.isNotBlank() } ?: nombreFinal
+                        val numeroNube = doc.getString("numero") ?: numeroGuardado
+
+                        usuarioActual = Usuario(
+                            email = correo,
+                            password = "",
+                            numero = numeroNube,
+                            nombre = nombreNube,
+                            proveedor = "google"
+                        )
+                        prefs.edit()
+                            .putString("sesion_nombre_google", nombreNube)
+                            .putString("sesion_numero_google", numeroNube)
+                            .apply()
+                    } else {
+                        val datosNuevoUsuario = hashMapOf(
+                            "uid" to uid,
+                            "nombre" to nombreFinal,
+                            "correo" to correo,
+                            "numero" to numeroGuardado,
+                            "proveedor" to "google",
+                            "esOperador" to esAdmin
+                        )
+                        firestore.collection("usuarios").document(uid).set(datosNuevoUsuario)
+                    }
+                }
+        }
 
         return true
     }
@@ -229,7 +501,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         if (esOperador) return false
         val nuevo = actual.copy(nombre = nombre, numero = numero)
 
-        // Si es un usuario local, actualizamos la lista local y Room
         if (actual.proveedor == "local") {
             val i = usuarios.indexOfFirst { it.email == actual.email }
             if (i != -1) usuarios[i] = nuevo
@@ -239,18 +510,33 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
                     UsuarioEntity(nuevo.email, nuevo.password, nuevo.numero, nuevo.nombre)
                 )
             }
+
+            val cambiosLocal = mapOf(
+                "nombre" to nombre,
+                "correo" to actual.email,
+                "numero" to numero,
+                "proveedor" to "local"
+            )
+            firestore.collection("usuarios").document(actual.email).set(cambiosLocal, SetOptions.merge())
         } else {
-            // Si es usuario de Google, guardamos su nombre y teléfono actualizado en SharedPreferences
             prefs.edit()
                 .putString("sesion_nombre_google", nombre)
                 .putString("sesion_numero_google", numero)
                 .apply()
+
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                val cambiosGoogle = mapOf(
+                    "nombre" to nombre,
+                    "numero" to numero
+                )
+                firestore.collection("usuarios").document(uid).set(cambiosGoogle, SetOptions.merge())
+            }
         }
 
-        // Actualizamos el pedido activo con el nuevo nombre de cliente
         pedidos.forEachIndexed { idx, p ->
             if (p.cliente == actual.nombre) {
-                pedidos[idx] = p.copy(cliente = nombre)
+                pedidos[idx] = p.copy(cliente = nombre, telefono = numero)
                 guardarPedido(pedidos[idx])
             }
         }
@@ -259,7 +545,7 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         return true
     }
 
-    fun logOut(){
+    fun logOut() {
         usuarioActual = null
         limpiarSeleccion()
         prefs.edit()
@@ -299,18 +585,6 @@ class AppState(private val db : AppDataBase, private val prefs: SharedPreference
         if (i != -1) {
             pedidos[i] = pedidos[i].copy(pagado = pagado)
             guardarPedido(pedidos[i])
-        }
-    }
-
-    fun alternarAgotado(nombre: String) {
-        val i = platos.indexOfFirst { it.nombre == nombre }
-        if (i != -1) {
-            val nuevo = platos[i].copy(agotado = !platos[i].agotado)
-            platos[i] = nuevo
-            if (nuevo.agotado && platoElegido == nombre) platoElegido = null
-            prefs.edit()
-                .putStringSet("agotados", platos.filter { it.agotado }.map { it.nombre }.toSet())
-                .apply()
         }
     }
 

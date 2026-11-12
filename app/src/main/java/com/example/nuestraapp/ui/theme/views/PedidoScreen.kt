@@ -1,8 +1,13 @@
 package com.example.nuestraapp.ui.theme.views
 
-import android.R
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,18 +28,10 @@ import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import java.util.Calendar
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.os.Build
-import android.widget.Toast
-import androidx.compose.foundation.clickable
 import kotlinx.coroutines.delay
-import android.R.style
-import android.service.autofill.OnClickAction
 
 private const val VALIDAR_HORARIO = false
-// Horario de retiro permitido (el local atiende de 9:00 a 16:00)
+// Horario de retiro permitido (el local atiende de 12:00 a 16:00)
 private const val RETIRO_DESDE = 12 * 60   // 12:00
 private const val RETIRO_HASTA = 16 * 60   // 16:00
 
@@ -51,21 +48,21 @@ private fun TituloSeccion(texto: String) {
     )
 }
 
-private fun copiarAlPortapapeles(context: Context, etiqueta: String, valor: String){
-    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText(etiqueta,valor))
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU){
-        Toast.makeText(context,"Copiado", Toast.LENGTH_SHORT).show()
+private fun copiarAlPortapapeles(context: Context, etiqueta: String, valor: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText(etiqueta, valor))
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, "Copiado", Toast.LENGTH_SHORT).show()
     }
 }
 
 @Composable
-private fun FilaCopiable(etiqueta: String, mostrado: String, valor: String = mostrado){
+private fun FilaCopiable(etiqueta: String, mostrado: String, valor: String = mostrado) {
     val context = LocalContext.current
     var copiado by remember { mutableStateOf(false) }
 
     LaunchedEffect(copiado) {
-        if (copiado){
+        if (copiado) {
             delay(1500)
             copiado = false
         }
@@ -80,13 +77,13 @@ private fun FilaCopiable(etiqueta: String, mostrado: String, valor: String = mos
             }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
-    ){
+    ) {
         Column(Modifier.weight(1f)) {
             Text(etiqueta, style = MaterialTheme.typography.bodySmall)
             Text(mostrado, fontWeight = FontWeight.Bold)
         }
         Text(
-            if (copiado)"Copiado" else "Copiar",
+            if (copiado) "Copiado" else "Copiar",
             color = Dorado,
             fontWeight = FontWeight.Bold
         )
@@ -104,7 +101,9 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
     var pago by remember { mutableStateOf("Efectivo al retirar") }
     var error by remember { mutableStateOf("") }
 
-    if (sel == null) {
+    val platoActual = sel?.let { s -> appState.platos.firstOrNull { it.nombre == s.plato } }
+
+    if (sel == null || platoActual == null) {
         Scaffold(
             topBar = { BarraSuperiorPedido() },
             bottomBar = { BarraNavegacion(navController) }
@@ -135,7 +134,17 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
         return
     }
 
-    val precio = appState.platos.first { it.nombre == sel.plato }.precio
+    val stockDisponible = platoActual.stock
+    val maximoPedible = minOf(6, stockDisponible).coerceAtLeast(1)
+
+    // Si el stock baja en tiempo real por debajo de la cantidad elegida, ajustamos automáticamente
+    LaunchedEffect(stockDisponible) {
+        if (stockDisponible > 0 && cantidad > stockDisponible) {
+            cantidad = stockDisponible
+        }
+    }
+
+    val precio = platoActual.precio
     val total = precio * cantidad
 
     Scaffold(
@@ -160,7 +169,15 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                 colors = CardDefaults.cardColors(containerColor = Superficie)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Tu menú", style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Tu menú", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text(
+                            if (stockDisponible > 0) "Disponibles: $stockDisponible" else "Agotado",
+                            color = if (stockDisponible > 0) Dorado else MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Text(
                         sel.plato,
                         style = MaterialTheme.typography.titleLarge,
@@ -230,6 +247,7 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                 ) {
                     Button(
                         onClick = { if (cantidad > 1) cantidad-- },
+                        enabled = cantidad > 1,
                         shape = CircleShape,
                         modifier = Modifier.size(40.dp),
                         contentPadding = PaddingValues(0.dp),
@@ -243,7 +261,8 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                     )
 
                     Button(
-                        onClick = { if (cantidad < 6) cantidad++ },
+                        onClick = { if (cantidad < maximoPedible) cantidad++ },
+                        enabled = cantidad < maximoPedible && stockDisponible > 0,
                         shape = CircleShape,
                         modifier = Modifier.size(40.dp),
                         contentPadding = PaddingValues(0.dp),
@@ -261,6 +280,13 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                             modifier = Modifier
                                 .background(Dorado, RoundedCornerShape(20.dp))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    } else if (stockDisponible in 1..5) {
+                        Text(
+                            "Máx. $stockDisponible",
+                            color = Dorado,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -352,6 +378,12 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                     val m = partes.getOrNull(1) ?: 0
 
                     when {
+                        stockDisponible <= 0 ->
+                            error = "Lo sentimos, este plato se acaba de agotar"
+
+                        cantidad > stockDisponible ->
+                            error = "Solo quedan $stockDisponible porciones disponibles"
+
                         hora.isEmpty() ->
                             error = "Elige la hora de retiro"
 
@@ -371,13 +403,18 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                         }
                     }
                 },
+                enabled = stockDisponible > 0,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
             ) {
-                Text("Confirmar Pedido", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    if (stockDisponible > 0) "Confirmar Pedido" else "Plato agotado",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
             }
             Spacer(Modifier.height(16.dp))
         }
