@@ -42,6 +42,13 @@ android {
 
 dependencies {
 
+    // Retrofit + Gson para consumir API REST de Mercado Pago
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+
+    // Chrome Custom Tabs para abrir la pasarela sin salir de la app
+    implementation("androidx.browser:browser:1.8.0")
+
     implementation(platform("com.google.firebase:firebase-bom:33.0.0"))
 
     // Autenticación de Firebase (Google Sign-In)

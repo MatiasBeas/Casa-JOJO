@@ -139,9 +139,9 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
         return true
     }
 
-    fun confirmarPedido(cantidad: Int, hora: String, notas: String, pago: String) {
-        val sel = seleccion ?: return
-        val platoActual = platos.firstOrNull { it.nombre == sel.plato } ?: return
+    fun confirmarPedido(cantidad: Int, hora: String, notas: String, pago: String): Int? {
+        val sel = seleccion ?: return null
+        val platoActual = platos.firstOrNull { it.nombre == sel.plato } ?: return null
         val detalle = (if (sel.agregados.isEmpty()) "Sin agregados" else sel.agregados.joinToString(", ")) +
                 " · " + (sel.ensalada ?: "Sin ensalada")
 
@@ -163,6 +163,7 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
         guardarPedido(pedido)
         actualizarStock(platoActual.nombre, platoActual.stock - cantidad)
         limpiarSeleccion()
+        return idUnico
     }
 
     fun pedidosListosSinNotificar(nombreCliente: String): List<Pedido> {
