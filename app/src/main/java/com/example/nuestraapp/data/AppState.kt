@@ -570,12 +570,14 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
     }
 
     fun logOut() {
+        FirebaseAuth.getInstance().signOut()
         usuarioActual = null
         limpiarSeleccion()
         prefs.edit()
             .remove("sesion")
             .remove("sesion_proveedor")
             .remove("sesion_nombre_google")
+            .remove("sesion_numero_google")
             .apply()
     }
 

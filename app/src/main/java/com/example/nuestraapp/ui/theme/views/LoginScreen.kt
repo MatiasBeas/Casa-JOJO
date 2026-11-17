@@ -3,76 +3,82 @@ package com.example.nuestraapp.ui.theme.views
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
-import com.example.nuestraapp.ui.theme.theme.Dorado
-import com.example.nuestraapp.ui.theme.theme.Negro
-import com.example.nuestraapp.ui.theme.theme.Superficie
-import com.example.nuestraapp.ui.theme.theme.TextoClaro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.nuestraapp.data.AppState
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import com.example.nuestraapp.R
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.VisualTransformation
+import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.ui.theme.theme.Blanco
-
-// --- IMPORTS DE FIREBASE Y GOOGLE SIGN-IN ---
+import com.example.nuestraapp.ui.theme.theme.Dorado
+import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
+import com.example.nuestraapp.ui.theme.theme.Negro
+import com.example.nuestraapp.ui.theme.theme.Superficie
+import com.example.nuestraapp.ui.theme.theme.TextoClaro
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LoginScreen(
     navController: NavController,
@@ -88,11 +94,17 @@ fun LoginScreen(
     var correoEnfocado by remember { mutableStateOf(false) }
     var contraseñaVisible by remember { mutableStateOf(false) }
 
+    // Controladores de foco, desplazamiento y teclado
+    val focusCorreo = remember { FocusRequester() }
+    val focusContraseña = remember { FocusRequester() }
+    val bringCorreo = remember { BringIntoViewRequester() }
+    val bringContraseña = remember { BringIntoViewRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
+
     // --- INTEGRACIÓN GOOGLE SIGN-IN ---
     val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
-
-    // Remplaza este valor por tu "ID de cliente web" que copias de Firebase Auth -> Google
     val webClientId = "877753860885-ea5h0dns0le920shf2qntuji93j6mdks.apps.googleusercontent.com"
 
     val launcherGoogle = rememberLauncherForActivityResult(
@@ -103,7 +115,6 @@ fun LoginScreen(
             val account = task.getResult(ApiException::class.java)!!
             val credential = GoogleAuthProvider.getCredential(account.idToken!!, null)
 
-            // Autenticamos en Firebase
             auth.signInWithCredential(credential)
                 .addOnCompleteListener { taskAuth ->
                     if (taskAuth.isSuccessful) {
@@ -111,7 +122,6 @@ fun LoginScreen(
                         val email = usuarioFirebase?.email ?: ""
                         val nombre = usuarioFirebase?.displayName ?: "Usuario Google"
 
-                        // Descomentamos esta línea para guardar el usuario en AppState ANTES de ir al menú
                         appState.loginConGoogle(nombre, email)
 
                         navController.navigate(if (appState.esOperador) "operador" else "menu") {
@@ -148,9 +158,7 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Image(
-                    painter = painterResource(
-                        id = R.drawable.logo_jojo
-                    ),
+                    painter = painterResource(id = R.drawable.logo_jojo),
                     contentDescription = "Logo de La Casa JoJo",
                     modifier = Modifier.size(140.dp),
                     contentScale = ContentScale.Fit
@@ -233,10 +241,8 @@ fun LoginScreen(
                         value = correo,
                         onValueChange = {
                             correo = it
-                            errorCorreo = when {
-                                it.isBlank() -> "El correo es obligatorio"
-                                else -> ""
-                            }
+                            error = ""
+                            errorCorreo = if (it.isBlank()) "El correo es obligatorio" else ""
                         },
                         isError = errorCorreo.isNotEmpty(),
                         supportingText = {
@@ -246,9 +252,10 @@ fun LoginScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .bringIntoViewRequester(bringCorreo)
+                            .focusRequester(focusCorreo)
                             .onFocusChanged {
                                 correoEnfocado = it.isFocused
-
                                 if (it.isFocused && correo.isBlank()) {
                                     errorCorreo = "El correo es obligatorio"
                                 }
@@ -273,6 +280,7 @@ fun LoginScreen(
                         value = contraseña,
                         onValueChange = {
                             contraseña = it
+                            error = ""
                             errorContraseña = when {
                                 it.isBlank() -> "La contraseña es obligatoria"
                                 it.length < 4 -> "La contraseña debe tener al menos 4 caracteres"
@@ -281,9 +289,10 @@ fun LoginScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .bringIntoViewRequester(bringContraseña)
+                            .focusRequester(focusContraseña)
                             .onFocusChanged {
                                 contraseñaEnfocada = it.isFocused
-
                                 if (it.isFocused && contraseña.isBlank()) {
                                     errorContraseña = "La contraseña es obligatoria"
                                 }
@@ -331,16 +340,33 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
+                            val correoLimpio = correo.trim()
                             when {
-                                correo.isBlank() || contraseña.isBlank() -> {
-                                    error = "Campos obligatorios, por favor ingresa su correo y contraseña"
+                                correoLimpio.isBlank() -> {
+                                    errorCorreo = "El correo es obligatorio"
+                                    error = "Completa los campos obligatorios"
+                                    scope.launch { bringCorreo.bringIntoView() }
+                                    focusCorreo.requestFocus()
+                                    keyboardController?.show()
+                                }
+
+                                contraseña.isBlank() -> {
+                                    errorContraseña = "La contraseña es obligatoria"
+                                    error = "Completa los campos obligatorios"
+                                    scope.launch { bringContraseña.bringIntoView() }
+                                    focusContraseña.requestFocus()
+                                    keyboardController?.show()
                                 }
 
                                 contraseña.length < 4 -> {
-                                    error = "La contraseña debe tener al menos 4 caracteres"
+                                    errorContraseña = "La contraseña debe tener al menos 4 caracteres"
+                                    error = ""
+                                    scope.launch { bringContraseña.bringIntoView() }
+                                    focusContraseña.requestFocus()
+                                    keyboardController?.show()
                                 }
 
-                                appState.login(correo.trim(), contraseña) -> {
+                                appState.login(correoLimpio, contraseña) -> {
                                     error = ""
                                     navController.navigate(if (appState.esOperador) "operador" else "menu") {
                                         popUpTo("login") { inclusive = true }
@@ -349,6 +375,9 @@ fun LoginScreen(
 
                                 else -> {
                                     error = "Usuario y/o contraseña incorrectos"
+                                    scope.launch { bringContraseña.bringIntoView() }
+                                    focusContraseña.requestFocus()
+                                    keyboardController?.show()
                                 }
                             }
                         },
@@ -379,7 +408,10 @@ fun LoginScreen(
                                 .requestEmail()
                                 .build()
                             val client = GoogleSignIn.getClient(context, gso)
-                            launcherGoogle.launch(client.signInIntent)
+
+                            client.signOut().addOnCompleteListener {
+                                launcherGoogle.launch(client.signInIntent)
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
