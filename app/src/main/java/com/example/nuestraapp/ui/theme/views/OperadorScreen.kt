@@ -1,6 +1,8 @@
 package com.example.nuestraapp.ui.theme.views
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -59,11 +61,44 @@ private fun Etiqueta(texto: String, fondo: Color, colorTexto: Color = Negro) {
 @SuppressLint("MissingPermission")
 @Composable
 fun OperadorScreen(navController: NavController, appState: AppState) {
-    val comandas = appState.pedidos.sortedBy { it.hora }
-    val porCobrar = appState.pedidos.filter { !it.pagado }.sumOf { it.total }
-    val porPreparar = appState.pedidos.count { it.estado == "Recibido" || it.estado == "En Preparación" }
+    // Ocultamos en cocina los pedidos archivados al cierre de jornada ("Archivado")
+    val comandas = appState.pedidos
+        .filter { it.estado != "Archivado" }
+        .sortedBy { it.hora }
 
+    val porCobrar = comandas.filter { !it.pagado }.sumOf { it.total }
+    val porPreparar = comandas.count { it.estado == "Recibido" || it.estado == "En Preparación" }
+    val entregadosCount = comandas.count { it.estado == "Entregado" }
+
+    var confirmarCierre by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    if (confirmarCierre) {
+        AlertDialog(
+            onDismissRequest = { confirmarCierre = false },
+            title = { Text("Limpiar pedidos entregados") },
+            text = {
+                Text("Se archivarán los $entregadosCount pedidos entregados de la vista de cocina (seguirán visibles en el historial de cada cliente).")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        comandas.filter { it.estado == "Entregado" }.forEach {
+                            appState.cambiarEstado(it.id, "Archivado")
+                        }
+                        confirmarCierre = false
+                    }
+                ) {
+                    Text("Archivar", color = Dorado, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarCierre = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 
     LaunchedEffect(comandas) {
         val nuevos = appState.pedidosSinVer()
@@ -109,13 +144,35 @@ fun OperadorScreen(navController: NavController, appState: AppState) {
             }
 
             item {
-                Text(
-                    "Comandas",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Dorado
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Comandas",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Dorado,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (entregadosCount > 0) {
+                        OutlinedButton(
+                            onClick = { confirmarCierre = true },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            border = BorderStroke(1.dp, Dorado)
+                        ) {
+                            Text(
+                                "Limpiar entregados ($entregadosCount)",
+                                color = Dorado,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
+
             if (comandas.isEmpty()) {
                 item {
                     Box(
@@ -238,6 +295,7 @@ private fun TarjetaComanda(pedido: Pedido, appState: AppState) {
     var expandido by remember { mutableStateOf(false) }
     val color = colorEstado(pedido.estado)
     val entregado = pedido.estado == "Entregado"
+    val context = LocalContext.current
 
     Card(
         modifier = Modifier
@@ -285,14 +343,57 @@ private fun TarjetaComanda(pedido: Pedido, appState: AppState) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text("#${pedido.id} · ${pedido.cliente}", style = MaterialTheme.typography.bodySmall)
+
                 if (pedido.telefono.isNotBlank()) {
-                    Text(
-                        text = "Tel: ${pedido.telefono}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Dorado,
-                        fontWeight = FontWeight.Medium
-                    )
+                    val soloDigitos = pedido.telefono.filter { it.isDigit() }
+                    val numeroWhatsApp = if (soloDigitos.startsWith("56")) soloDigitos else "56$soloDigitos"
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Tel: ${pedido.telefono}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Dorado,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val mensaje = Uri.encode(
+                                    "Hola ${pedido.cliente}, te escribimos de La Casa JoJo por tu pedido #${pedido.id}."
+                                )
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://wa.me/$numeroWhatsApp?text=$mensaje")
+                                )
+                                context.startActivity(intent)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            border = BorderStroke(1.dp, Verde)
+                        ) {
+                            Text("WhatsApp", color = Verde, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_DIAL,
+                                    Uri.parse("tel:${pedido.telefono}")
+                                )
+                                context.startActivity(intent)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            border = BorderStroke(1.dp, Dorado)
+                        ) {
+                            Text("Llamar", color = Dorado, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
+
                 Text(pedido.detalle)
                 if (pedido.notas.isNotEmpty()) {
                     Text(

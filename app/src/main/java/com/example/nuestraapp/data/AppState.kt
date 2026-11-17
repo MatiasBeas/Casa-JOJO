@@ -104,11 +104,40 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
 
     val pedidos = mutableStateListOf<Pedido>()
 
-    // Todos los pedidos del cliente actual que aún no han sido entregados
+    // Pedidos en curso del cliente actual
     val pedidosActivosCliente: List<Pedido>
         get() = pedidos.filter {
-            it.cliente == usuarioActual?.nombre && it.estado != "Entregado"
+            it.cliente == usuarioActual?.nombre &&
+                    it.estado != "Entregado" &&
+                    it.estado != "Archivado"
         }.sortedBy { it.hora }
+
+    // Pedidos ya entregados o archivados del cliente actual
+    val historialPedidosCliente: List<Pedido>
+        get() = pedidos.filter {
+            it.cliente == usuarioActual?.nombre &&
+                    (it.estado == "Entregado" || it.estado == "Archivado")
+        }.sortedByDescending { it.id }
+
+    // Precarga el menú con un pedido anterior si el plato sigue disponible hoy
+    fun repetirPedido(pedido: Pedido): Boolean {
+        val platoHoy = platos.firstOrNull { it.nombre.equals(pedido.plato, ignoreCase = true) }
+        if (platoHoy == null || platoHoy.agotado) return false
+
+        limpiarSeleccion()
+        platoElegido = platoHoy.nombre
+
+        val disponibles = agregados.filter { it.disponible }.map { it.nombre }
+        disponibles.forEach { nombreAgregado ->
+            if (pedido.detalle.contains(nombreAgregado, ignoreCase = true) && agregadosElegidos.size < 2) {
+                agregadosElegidos.add(nombreAgregado)
+            }
+        }
+        if (pedido.detalle.contains("Mix de ensaladas", ignoreCase = true)) {
+            ensaladaElegida = "Mix de ensaladas"
+        }
+        return true
+    }
 
     fun confirmarPedido(cantidad: Int, hora: String, notas: String, pago: String) {
         val sel = seleccion ?: return
@@ -171,7 +200,6 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                 )
             })
 
-            // Cargar sesión persistente
             val correoGuardado = prefs.getString("sesion", null)
             val proveedorGuardado = prefs.getString("sesion_proveedor", "local") ?: "local"
 
@@ -203,7 +231,6 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
         menuListener?.remove()
         agregadosListener?.remove()
 
-        // 1. Escuchar todos los pedidos en tiempo real desde Firestore
         pedidosListener = firestore.collection("pedidos")
             .addSnapshotListener { snapshots, error ->
                 if (error != null || snapshots == null) return@addSnapshotListener
@@ -243,7 +270,6 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                 }
             }
 
-        // 2. Escuchar platos y stock en tiempo real desde la colección "menu"
         menuListener = firestore.collection("menu")
             .addSnapshotListener { snapshots, error ->
                 if (error != null || snapshots == null) return@addSnapshotListener
@@ -273,7 +299,6 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                 }
             }
 
-        // 3. Escuchar agregados en tiempo real desde la colección "agregados"
         agregadosListener = firestore.collection("agregados")
             .addSnapshotListener { snapshots, error ->
                 if (error != null || snapshots == null) return@addSnapshotListener
@@ -296,7 +321,6 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                     agregados.clear()
                     agregados.addAll(agregadosNube)
 
-                    // Si un agregado elegido se agotó en vivo, lo quitamos de la selección
                     val disponibles = agregadosNube.filter { it.disponible }.map { it.nombre }.toSet()
                     agregadosElegidos.removeAll { it !in disponibles }
                 }
