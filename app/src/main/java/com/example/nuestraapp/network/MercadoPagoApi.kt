@@ -6,6 +6,7 @@ import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.POST
 
+
 data class MpItem(
     val title: String,
     val quantity: Int,
@@ -37,6 +38,7 @@ data class MpPreferenceResponse(
     val sandbox_init_point: String
 )
 
+
 interface MercadoPagoService {
     @POST("checkout/preferences")
     suspend fun crearPreferencia(
@@ -45,8 +47,10 @@ interface MercadoPagoService {
     ): MpPreferenceResponse
 }
 
+
+
 object MercadoPagoClient {
-    const val ACCESS_TOKEN = "Bearer APP_USR-3183700560986005-111709-9051ee3c36b66791e8c7246126ab3117-3854289622"
+    const val ACCESS_TOKEN = "Bearer APP_USR-7409228408336878-112117-73d8167542075082920d041069193d76-3866767256"
 
     val api: MercadoPagoService by lazy {
         Retrofit.Builder()

@@ -452,7 +452,7 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                                                     )
                                                 ),
                                                 external_reference = idPedido.toString(),
-                                                payer = MpPayer(email = "test_user_84406270192883084@testuser.com")
+                                                payer = MpPayer(email = "test_user_3866767312@testuser.com")
                                             )
                                         )
                                         procesandoPago = false
@@ -461,10 +461,10 @@ fun PedidoScreen(navController: NavController, appState: AppState) {
                                         val customTabsIntent = CustomTabsIntent.Builder().build()
                                         customTabsIntent.intent.setPackage("com.android.chrome")
                                         try {
-                                            customTabsIntent.launchUrl(context, Uri.parse(pref.init_point))
+                                            customTabsIntent.launchUrl(context, Uri.parse(pref.sandbox_init_point))
                                         } catch (e: Exception) {
                                             CustomTabsIntent.Builder().build()
-                                                .launchUrl(context, Uri.parse(pref.init_point))
+                                                .launchUrl(context, Uri.parse(pref.sandbox_init_point))
                                         }
                                     } catch (e: HttpException) {
                                         procesandoPago = false
