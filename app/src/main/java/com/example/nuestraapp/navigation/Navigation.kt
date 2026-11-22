@@ -27,6 +27,8 @@ import com.example.nuestraapp.ui.theme.views.RestaurarContraseña
 import com.example.nuestraapp.ui.theme.views.SeguimientoScreen
 import com.example.nuestraapp.ui.theme.views.ValidarCorreo
 import com.example.nuestraapp.utils.Notificaciones
+import com.example.nuestraapp.ui.theme.views.HistorialOperadorScreen
+import com.example.nuestraapp.ui.theme.views.GaleriaOperadorScreen
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -118,7 +120,11 @@ fun AppNavigation(navController: NavHostController, appState: AppState, inicio: 
         composable("pedido") { PedidoScreen(navController, appState) }
         composable("seguimiento") { SeguimientoScreen(navController, appState) }
         composable("cuenta") { CuentaScreen(navController, appState) }
+
         composable("operador") { OperadorScreen(navController, appState) }
         composable("agregar_plato") { AgregarPlatoScreen(navController, appState) }
+        composable("historial_operador") { HistorialOperadorScreen(navController, appState) }
+
+        composable("galeria_operador") { GaleriaOperadorScreen(navController, appState) }
     }
 }

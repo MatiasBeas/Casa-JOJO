@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -61,14 +62,15 @@ private fun Etiqueta(texto: String, fondo: Color, colorTexto: Color = Negro) {
 @SuppressLint("MissingPermission")
 @Composable
 fun OperadorScreen(navController: NavController, appState: AppState) {
-    // Ocultamos en cocina los pedidos archivados al cierre de jornada ("Archivado")
+    // Ocultamos en cocina los pedidos archivados al cierre de jornada y los cancelados por el cliente
     val comandas = appState.pedidos
-        .filter { it.estado != "Archivado" }
+        .filter { it.estado != "Archivado" && it.estado != "Cancelado" }
         .sortedBy { it.hora }
 
     val porCobrar = comandas.filter { !it.pagado }.sumOf { it.total }
     val porPreparar = comandas.count { it.estado == "Recibido" || it.estado == "En Preparación" }
     val entregadosCount = comandas.count { it.estado == "Entregado" }
+    val totalHistorialDia = appState.pedidos.count { it.estado == "Entregado" || it.estado == "Archivado" }
 
     var confirmarCierre by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -78,7 +80,7 @@ fun OperadorScreen(navController: NavController, appState: AppState) {
             onDismissRequest = { confirmarCierre = false },
             title = { Text("Limpiar pedidos entregados") },
             text = {
-                Text("Se archivarán los $entregadosCount pedidos entregados de la vista de cocina (seguirán visibles en el historial de cada cliente).")
+                Text("Se archivarán los $entregadosCount pedidos entregados de la vista de cocina (seguirán visibles en el historial del día y de cada cliente).")
             },
             confirmButton = {
                 TextButton(
@@ -102,6 +104,7 @@ fun OperadorScreen(navController: NavController, appState: AppState) {
 
     LaunchedEffect(comandas) {
         val nuevos = appState.pedidosSinVer()
+            .filter { it.estado != "Cancelado" && it.estado != "Archivado" }
         if (nuevos.isNotEmpty()) {
             val titulo = if (nuevos.size == 1) "Nuevo pedido" else "Nuevos pedidos (${nuevos.size})"
             val texto = if (nuevos.size == 1) {
@@ -140,6 +143,50 @@ fun OperadorScreen(navController: NavController, appState: AppState) {
                     Resumen("Pedidos", "${comandas.size}", Modifier.weight(1f))
                     Resumen("Por preparar", "$porPreparar", Modifier.weight(1f))
                     Resumen("Por cobrar", dinero(porCobrar), Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { navController.navigate("historial_operador") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Dorado),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Superficie,
+                        contentColor = Dorado
+                    )
+                ) {
+                    Icon(
+                        Icons.Default.DateRange,
+                        contentDescription = "Historial y resumen del día",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Historial y cierre del día ($totalHistorialDia)",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { navController.navigate("galeria_operador") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Dorado),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Superficie,
+                        contentColor = Dorado
+                    )
+                ) {
+                    Text(
+                        "Galería de fotos del local (${appState.galeria.size})",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
                 }
             }
 
@@ -418,6 +465,9 @@ private fun TarjetaComanda(pedido: Pedido, appState: AppState) {
                                 text = { Text(if (estado == pedido.estado) "✓ $estado" else estado) },
                                 onClick = {
                                     appState.cambiarEstado(pedido.id, estado)
+                                    if (estado == "Entregado" && !pedido.pagado) {
+                                        appState.cambiarPago(pedido.id, true)
+                                    }
                                     expandido = false
                                 }
                             )
@@ -499,7 +549,6 @@ private fun FilaStock(plato: Plato, appState: AppState) {
                 }
             }
 
-            // Controles numéricos - / +
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)

@@ -9,12 +9,17 @@ import com.example.nuestraapp.data.room.AppDataBase
 import com.example.nuestraapp.data.room.PedidoEntity
 import com.example.nuestraapp.data.room.UsuarioEntity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 data class Usuario(
     val email: String,
@@ -22,6 +27,12 @@ data class Usuario(
     val numero: String,
     val nombre: String,
     val proveedor: String = "local"
+)
+
+data class FotoGaleria(
+    val id: String,
+    val titulo: String,
+    val imagenBase64: String
 )
 
 data class Plato(
@@ -53,8 +64,16 @@ data class Pedido(
     val pagado: Boolean = false,
     val visto: Boolean = false,
     val notificadoListo: Boolean = false,
-    val telefono: String = ""
+    val telefono: String = "",
+    val fecha: String = fechaChileOffset(0)
 )
+
+fun fechaChileOffset(diasOffset: Int = 0): String {
+    val tz = TimeZone.getTimeZone("America/Santiago")
+    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = tz }
+    val millis = System.currentTimeMillis() + diasOffset * 86_400_000L
+    return sdf.format(Date(millis))
+}
 
 class AppState(private val db: AppDataBase, private val prefs: SharedPreferences) {
 
@@ -62,6 +81,9 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
     private var pedidosListener: ListenerRegistration? = null
     private var menuListener: ListenerRegistration? = null
     private var agregadosListener: ListenerRegistration? = null
+
+    private var galeriaListener: ListenerRegistration? = null
+    val galeria = mutableStateListOf<FotoGaleria>()
 
     var cargando by mutableStateOf(true)
         private set
@@ -109,15 +131,41 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
         get() = pedidos.filter {
             it.cliente == usuarioActual?.nombre &&
                     it.estado != "Entregado" &&
-                    it.estado != "Archivado"
+                    it.estado != "Archivado" &&
+                    it.estado != "Cancelado"
         }.sortedBy { it.hora }
 
-    // Pedidos ya entregados o archivados del cliente actual
+    // Pedidos ya entregados, archivados o cancelados del cliente actual
     val historialPedidosCliente: List<Pedido>
         get() = pedidos.filter {
             it.cliente == usuarioActual?.nombre &&
-                    (it.estado == "Entregado" || it.estado == "Archivado")
+                    (it.estado == "Entregado" || it.estado == "Archivado" || it.estado == "Cancelado")
         }.sortedByDescending { it.id }
+
+    // Cancela el pedido solo si no está pagado y aún no entra en preparación, devolviendo el stock
+    fun cancelarPedido(idPedido: Int): Boolean {
+        val index = pedidos.indexOfFirst { it.id == idPedido }
+        if (index == -1) return false
+
+        val pedido = pedidos[index]
+        if (pedido.pagado || !pedido.estado.equals("Recibido", ignoreCase = true)) {
+            return false
+        }
+
+        val pedidoCancelado = pedido.copy(estado = "Cancelado")
+        pedidos[index] = pedidoCancelado
+        guardarPedido(pedidoCancelado)
+
+        val platoIndex = platos.indexOfFirst { it.nombre.equals(pedido.plato, ignoreCase = true) }
+        if (platoIndex != -1) {
+            val platoActual = platos[platoIndex]
+            platos[platoIndex] = platoActual.copy(stock = platoActual.stock + pedido.cantidad)
+            firestore.collection("menu").document(platoActual.nombre)
+                .update("stock", FieldValue.increment(pedido.cantidad.toLong()))
+        }
+
+        return true
+    }
 
     // Precarga el menú con un pedido anterior si el plato sigue disponible hoy
     fun repetirPedido(pedido: Pedido): Boolean {
@@ -146,6 +194,7 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                 " · " + (sel.ensalada ?: "Sin ensalada")
 
         val idUnico = ((System.currentTimeMillis() % 900000) + 100000).toInt()
+        val hoy = fechaChileOffset(0)
 
         val pedido = Pedido(
             id = idUnico,
@@ -157,7 +206,8 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
             notas = notas,
             pago = pago,
             total = platoActual.precio * cantidad,
-            telefono = usuarioActual?.numero ?: ""
+            telefono = usuarioActual?.numero ?: "",
+            fecha = hoy
         )
         pedidos.add(pedido)
         guardarPedido(pedido)
@@ -196,8 +246,20 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
             pedidos.clear()
             pedidos.addAll(pedidosdb.map {
                 Pedido(
-                    it.id, it.cliente, it.plato, it.cantidad, it.detalle, it.notas,
-                    it.pago, it.hora, it.total, it.estado, it.pagado, it.visto, it.notificadoListo
+                    id = it.id,
+                    cliente = it.cliente,
+                    plato = it.plato,
+                    cantidad = it.cantidad,
+                    detalle = it.detalle,
+                    notas = it.notas,
+                    pago = it.pago,
+                    hora = it.hora,
+                    total = it.total,
+                    estado = it.estado,
+                    pagado = it.pagado,
+                    visto = it.visto,
+                    notificadoListo = it.notificadoListo,
+                    fecha = fechaChileOffset(0)
                 )
             })
 
@@ -231,11 +293,13 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
         pedidosListener?.remove()
         menuListener?.remove()
         agregadosListener?.remove()
+        galeriaListener?.remove()
 
         pedidosListener = firestore.collection("pedidos")
             .addSnapshotListener { snapshots, error ->
                 if (error != null || snapshots == null) return@addSnapshotListener
 
+                val hoy = fechaChileOffset(0)
                 val pedidosNube = snapshots.documents.mapNotNull { doc ->
                     val id = doc.getLong("id")?.toInt() ?: return@mapNotNull null
                     Pedido(
@@ -252,7 +316,8 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                         pagado = doc.getBoolean("pagado") ?: false,
                         visto = doc.getBoolean("visto") ?: false,
                         notificadoListo = doc.getBoolean("notificadoListo") ?: false,
-                        telefono = doc.getString("telefono") ?: ""
+                        telefono = doc.getString("telefono") ?: "",
+                        fecha = doc.getString("fecha")?.takeIf { it.isNotBlank() } ?: hoy
                     )
                 }.sortedBy { it.id }
 
@@ -325,6 +390,21 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                     val disponibles = agregadosNube.filter { it.disponible }.map { it.nombre }.toSet()
                     agregadosElegidos.removeAll { it !in disponibles }
                 }
+            }
+
+        galeriaListener = firestore.collection("galeria")
+            .addSnapshotListener { snapshots, error ->
+                if (error != null || snapshots == null) return@addSnapshotListener
+
+                val fotosNube = snapshots.documents.mapNotNull { doc ->
+                    val id = doc.getString("id") ?: doc.id
+                    val titulo = doc.getString("titulo") ?: ""
+                    val base64 = doc.getString("imagenBase64") ?: return@mapNotNull null
+                    FotoGaleria(id = id, titulo = titulo, imagenBase64 = base64)
+                }.sortedByDescending { it.id }
+
+                galeria.clear()
+                galeria.addAll(fotosNube)
             }
     }
 
@@ -423,9 +503,35 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
             "estado" to p.estado,
             "pagado" to p.pagado,
             "visto" to p.visto,
-            "notificadoListo" to p.notificadoListo
+            "notificadoListo" to p.notificadoListo,
+            "fecha" to p.fecha
         )
         firestore.collection("pedidos").document(p.id.toString()).set(datosPedido, SetOptions.merge())
+    }
+
+    // Actualiza un resumen liviano en Firestore (cierres_diarios/{fecha}) como respaldo histórico
+    fun sincronizarResumenCierreDiario(fecha: String) {
+        val ventasDia = pedidos.filter {
+            it.fecha == fecha && (it.estado == "Entregado" || it.estado == "Archivado")
+        }
+        val totalVendido = ventasDia.sumOf { it.total }
+        val totalMercadoPago = ventasDia.filter { it.pago.contains("Mercado Pago", ignoreCase = true) }.sumOf { it.total }
+        val totalEfectivo = totalVendido - totalMercadoPago
+        val porcionesVendidas = ventasDia.sumOf { it.cantidad }
+        val detallePlatos = ventasDia.groupBy { it.plato }
+            .mapValues { (_, lista) -> lista.sumOf { it.cantidad } }
+
+        val resumen = hashMapOf(
+            "fecha" to fecha,
+            "totalVendido" to totalVendido,
+            "totalMercadoPago" to totalMercadoPago,
+            "totalEfectivo" to totalEfectivo,
+            "pedidosEntregados" to ventasDia.size,
+            "porcionesVendidas" to porcionesVendidas,
+            "detallePlatos" to detallePlatos,
+            "ultimaActualizacion" to FieldValue.serverTimestamp()
+        )
+        firestore.collection("cierres_diarios").document(fecha).set(resumen, SetOptions.merge())
     }
 
     fun registrarUsuario(correo: String, contraseña: String, numero: String, nombre: String): Boolean {
@@ -602,16 +708,24 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
     fun cambiarEstado(id: Int, estado: String) {
         val i = pedidos.indexOfFirst { it.id == id }
         if (i != -1) {
-            pedidos[i] = pedidos[i].copy(estado = estado)
-            guardarPedido(pedidos[i])
+            val actualizado = pedidos[i].copy(estado = estado)
+            pedidos[i] = actualizado
+            guardarPedido(actualizado)
+            if (estado == "Entregado" || estado == "Archivado") {
+                sincronizarResumenCierreDiario(actualizado.fecha)
+            }
         }
     }
 
     fun cambiarPago(id: Int, pagado: Boolean) {
         val i = pedidos.indexOfFirst { it.id == id }
         if (i != -1) {
-            pedidos[i] = pedidos[i].copy(pagado = pagado)
-            guardarPedido(pedidos[i])
+            val actualizado = pedidos[i].copy(pagado = pagado)
+            pedidos[i] = actualizado
+            guardarPedido(actualizado)
+            if (actualizado.estado == "Entregado" || actualizado.estado == "Archivado") {
+                sincronizarResumenCierreDiario(actualizado.fecha)
+            }
         }
     }
 
@@ -638,5 +752,42 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
             return true
         }
         return false
+    }
+
+    fun agregarFotoGaleria(titulo: String, imagenBase64: String) {
+        val id = System.currentTimeMillis().toString()
+        val tituloLimpio = titulo.trim()
+        val nueva = FotoGaleria(id = id, titulo = tituloLimpio, imagenBase64 = imagenBase64)
+        galeria.add(0, nueva)
+
+        val datos = hashMapOf(
+            "id" to id,
+            "titulo" to tituloLimpio,
+            "imagenBase64" to imagenBase64
+        )
+        firestore.collection("galeria").document(id).set(datos)
+    }
+
+    fun agregarVariasFotosGaleria(tituloBase: String, imagenesBase64: List<String>) {
+        val baseTime = System.currentTimeMillis()
+        val tituloLimpio = tituloBase.trim()
+
+        imagenesBase64.forEachIndexed { index, base64 ->
+            val id = (baseTime + index).toString()
+            val nueva = FotoGaleria(id = id, titulo = tituloLimpio, imagenBase64 = base64)
+            galeria.add(0, nueva)
+
+            val datos = hashMapOf(
+                "id" to id,
+                "titulo" to tituloLimpio,
+                "imagenBase64" to base64
+            )
+            firestore.collection("galeria").document(id).set(datos)
+        }
+    }
+
+    fun eliminarFotoGaleria(id: String) {
+        galeria.removeAll { it.id == id }
+        firestore.collection("galeria").document(id).delete()
     }
 }

@@ -1,5 +1,8 @@
 package com.example.nuestraapp.ui.theme.views
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -21,11 +25,16 @@ import com.airbnb.lottie.compose.*
 import com.example.nuestraapp.R
 import com.example.nuestraapp.data.AppState
 import com.example.nuestraapp.data.Pedido
+import com.example.nuestraapp.network.MercadoPagoClient
+import com.example.nuestraapp.network.MpItem
+import com.example.nuestraapp.network.MpPayer
+import com.example.nuestraapp.network.MpPreferenceRequest
 import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.GrisOscuro
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import com.example.nuestraapp.ui.theme.theme.TextoClaro
+import kotlinx.coroutines.launch
 
 private fun dinero(n: Int) = "\$" + "%,d".format(n).replace(",", ".")
 
@@ -90,9 +99,19 @@ private fun BarraProgreso(estados: List<String>, actual: Int) {
 }
 
 @Composable
-private fun TarjetaPedidoActivo(pedido: Pedido, estados: List<String>) {
+private fun TarjetaPedidoActivo(
+    pedido: Pedido,
+    estados: List<String>,
+    pagandoEstePedido: Boolean,
+    onReintentarPago: () -> Unit,
+    onCancelar: () -> Unit
+) {
     val pasoActual = estados.indexOfFirst { it.equals(pedido.estado, ignoreCase = true) }
         .coerceAtLeast(0)
+    val esMercadoPagoPendiente = !pedido.pagado &&
+            pedido.pago.contains("Mercado Pago", ignoreCase = true)
+    val puedeCancelar = !pedido.pagado &&
+            pedido.estado.equals("Recibido", ignoreCase = true)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -143,8 +162,43 @@ private fun TarjetaPedidoActivo(pedido: Pedido, estados: List<String>) {
                 style = MaterialTheme.typography.bodyMedium
             )
 
+            if (esMercadoPagoPendiente) {
+                Button(
+                    onClick = onReintentarPago,
+                    enabled = !pagandoEstePedido,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Dorado,
+                        contentColor = Negro
+                    )
+                ) {
+                    Text(
+                        if (pagandoEstePedido) "Conectando con Mercado Pago..."
+                        else "Completar pago con Mercado Pago",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
             BarraProgreso(estados, pasoActual)
+
+            if (puedeCancelar) {
+                Spacer(Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = onCancelar,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                ) {
+                    Text(
+                        "Cancelar pedido",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }
@@ -155,6 +209,8 @@ private fun TarjetaPedidoHistorial(
     disponibleHoy: Boolean,
     onRepetir: () -> Unit
 ) {
+    val fueCancelado = pedido.estado.equals("Cancelado", ignoreCase = true)
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -171,12 +227,15 @@ private fun TarjetaPedidoHistorial(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "Entregado",
-                    color = Negro,
+                    if (fueCancelado) "Cancelado" else "Entregado",
+                    color = if (fueCancelado) Color.White else Negro,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .background(Color(0xFF22C55E), RoundedCornerShape(20.dp))
+                        .background(
+                            if (fueCancelado) MaterialTheme.colorScheme.error else Color(0xFF22C55E),
+                            RoundedCornerShape(20.dp)
+                        )
                         .padding(horizontal = 10.dp, vertical = 3.dp)
                 )
             }
@@ -217,9 +276,46 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
     val pedidosActivos = appState.pedidosActivosCliente
     val historial = appState.historialPedidosCliente
     val estados = listOf("Recibido", "En Preparación", "Listo para Retiro", "Entregado")
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     // 0 = En curso, 1 = Historial
     var tabSeleccionada by remember { mutableIntStateOf(0) }
+    var pedidoPagandoId by remember { mutableStateOf<Int?>(null) }
+    var pedidoACancelar by remember { mutableStateOf<Pedido?>(null) }
+
+    if (pedidoACancelar != null) {
+        val target = pedidoACancelar!!
+        AlertDialog(
+            onDismissRequest = { pedidoACancelar = null },
+            containerColor = Superficie,
+            title = { Text("¿Cancelar pedido #${target.id}?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Se cancelará tu pedido de ${target.cantidad}× ${target.plato} y las porciones volverán al menú.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val exito = appState.cancelarPedido(target.id)
+                        pedidoACancelar = null
+                        Toast.makeText(
+                            context,
+                            if (exito) "Pedido cancelado" else "Ya no es posible cancelar este pedido",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Sí, cancelar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pedidoACancelar = null }) {
+                    Text("Volver", color = Dorado)
+                }
+            }
+        )
+    }
 
     Scaffold(
         bottomBar = { BarraNavegacion(navController) }
@@ -309,7 +405,54 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(pedidosActivos, key = { it.id }) { pedido ->
-                            TarjetaPedidoActivo(pedido = pedido, estados = estados)
+                            TarjetaPedidoActivo(
+                                pedido = pedido,
+                                estados = estados,
+                                pagandoEstePedido = pedidoPagandoId == pedido.id,
+                                onReintentarPago = {
+                                    pedidoPagandoId = pedido.id
+                                    scope.launch {
+                                        try {
+                                            val precioUnitario = if (pedido.cantidad > 0) {
+                                                pedido.total / pedido.cantidad
+                                            } else {
+                                                pedido.total
+                                            }
+                                            val pref = MercadoPagoClient.api.crearPreferencia(
+                                                bearerToken = MercadoPagoClient.ACCESS_TOKEN,
+                                                request = MpPreferenceRequest(
+                                                    items = listOf(
+                                                        MpItem(
+                                                            title = "Casa JOJO - ${pedido.plato}",
+                                                            quantity = pedido.cantidad,
+                                                            unit_price = precioUnitario
+                                                        )
+                                                    ),
+                                                    external_reference = pedido.id.toString(),
+                                                    payer = MpPayer(email = "test_user_84406270192883084@testuser.com")
+                                                )
+                                            )
+                                            pedidoPagandoId = null
+                                            val customTabsIntent = CustomTabsIntent.Builder().build()
+                                            customTabsIntent.intent.setPackage("com.android.chrome")
+                                            try {
+                                                customTabsIntent.launchUrl(context, Uri.parse(pref.init_point))
+                                            } catch (e: Exception) {
+                                                CustomTabsIntent.Builder().build()
+                                                    .launchUrl(context, Uri.parse(pref.init_point))
+                                            }
+                                        } catch (e: Exception) {
+                                            pedidoPagandoId = null
+                                            Toast.makeText(
+                                                context,
+                                                "No se pudo abrir Mercado Pago: ${e.message}",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                },
+                                onCancelar = { pedidoACancelar = pedido }
+                            )
                         }
                     }
                 }
