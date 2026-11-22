@@ -29,6 +29,7 @@ import com.example.nuestraapp.ui.theme.views.ValidarCorreo
 import com.example.nuestraapp.utils.Notificaciones
 import com.example.nuestraapp.ui.theme.views.HistorialOperadorScreen
 import com.example.nuestraapp.ui.theme.views.GaleriaOperadorScreen
+import com.example.nuestraapp.ui.theme.views.GaleriaClienteScreen
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -126,5 +127,7 @@ fun AppNavigation(navController: NavHostController, appState: AppState, inicio: 
         composable("historial_operador") { HistorialOperadorScreen(navController, appState) }
 
         composable("galeria_operador") { GaleriaOperadorScreen(navController, appState) }
+
+        composable("galeria_cliente") { GaleriaClienteScreen(navController, appState) }
     }
 }

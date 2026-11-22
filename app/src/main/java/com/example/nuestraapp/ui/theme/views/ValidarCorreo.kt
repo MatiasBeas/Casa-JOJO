@@ -1,18 +1,26 @@
-
 package com.example.nuestraapp.ui.theme.views
 
 import android.util.Patterns
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,94 +41,149 @@ fun ValidarCorreo(
     var correo by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var errorCorreo by remember { mutableStateOf("") }
-    var mensaje by remember { mutableStateOf("") }
     var cargando by remember { mutableStateOf(false) }
-    var correoEnfocado by remember { mutableStateOf(false) }
+
     val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
 
     Scaffold(
-        containerColor = Negro
+        containerColor = Negro,
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
-
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Negro)
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center
+                .imePadding()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
+            // Botón superior para volver
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo_jojo),
-                    contentDescription = "Logo de La Casa JoJo",
-                    modifier = Modifier.size(200.dp),
-                    contentScale = ContentScale.Fit
-                )
+                IconButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Superficie, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Volver al inicio de sesión",
+                        tint = Dorado,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
 
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-                Text(
-                    text = "Almuerzos caseros, listos a tu hora",
-                    color = TextoClaro,
-                    fontSize = 15.sp
-                )
+            // Logo y lema
+            Image(
+                painter = painterResource(id = R.drawable.logo_jojo),
+                contentDescription = "Logo de La Casa JoJo",
+                modifier = Modifier.size(125.dp),
+                contentScale = ContentScale.Fit
+            )
 
-                Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
+            Text(
+                text = "Almuerzos caseros, listos a tu hora",
+                color = TextoClaro.copy(alpha = 0.75f),
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            // Tarjeta principal de validación
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, Dorado.copy(alpha = 0.35f)),
+                colors = CardDefaults.cardColors(containerColor = Superficie)
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Superficie,
-                            RoundedCornerShape(25.dp)
-                        )
-                        .padding(24.dp),
+                        .padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = "Recuperar contraseña",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Start
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Dorado,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Ingresa el correo asociado a tu cuenta para restablecer tu clave.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextoClaro.copy(alpha = 0.7f),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
 
                     OutlinedTextField(
                         value = correo,
                         onValueChange = {
                             correo = it
+                            error = ""
                             errorCorreo = when {
                                 it.isBlank() -> "El correo es obligatorio"
+                                !Patterns.EMAIL_ADDRESS.matcher(it.trim()).matches() ->
+                                    "Ingresa un formato de correo válido"
                                 else -> ""
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged {
-                                correoEnfocado = it.isFocused
-
-                                if (it.isFocused && correo.isBlank()) {
-                                    errorCorreo = "El correo es obligatorio"
-                                }
-                            },
+                        label = { Text("Correo electrónico") },
+                        placeholder = { Text("ejemplo@correo.com") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Email,
+                                contentDescription = null,
+                                tint = Dorado
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                         isError = errorCorreo.isNotEmpty(),
                         supportingText = {
                             if (errorCorreo.isNotEmpty()) {
                                 Text(errorCorreo)
                             }
                         },
-                        placeholder = {Text("Ingresar Correo")},
                         singleLine = true,
-
-                        shape = RoundedCornerShape(12.dp)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(14.dp)
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    if (error.isNotEmpty()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
 
                     Button(
                         onClick = {
@@ -128,75 +191,74 @@ fun ValidarCorreo(
 
                             when {
                                 correoIngresado.isBlank() -> {
-                                    error = "Campo obligatorio, Por favor ingrese un correo"
+                                    errorCorreo = "El correo es obligatorio"
+                                    error = "Por favor ingresa tu correo electrónico"
                                 }
 
-                                !Patterns.EMAIL_ADDRESS
-                                    .matcher(correoIngresado)
-                                    .matches() -> {
-                                    error = "Ingrese un correo válido"
+                                !Patterns.EMAIL_ADDRESS.matcher(correoIngresado).matches() -> {
+                                    errorCorreo = "Formato de correo inválido"
+                                    error = "Ingresa un correo válido para continuar"
                                 }
 
                                 else -> {
                                     scope.launch {
                                         cargando = true
                                         error = ""
-                                        mensaje = ""
 
                                         try {
-                                            val existe = appState.validarCorreoRecuperacion(
-                                                correo.trim()
-                                            )
+                                            val existe = appState.validarCorreoRecuperacion(correoIngresado)
 
                                             if (existe) {
-                                                navController.navigate("restaurar/${correo.trim()}")
+                                                navController.navigate("restaurar/$correoIngresado")
                                             } else {
-                                                error = "No existe una cuenta con ese correo."
+                                                error = "No existe una cuenta registrada con ese correo."
                                             }
                                         } catch (e: Exception) {
-                                            error = "No se pudo consultar el correo."
+                                            error = "No se pudo consultar el correo. Intenta nuevamente."
                                         } finally {
                                             cargando = false
                                         }
                                     }
                                 }
-
                             }
                         },
                         enabled = !cargando,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Dorado,
+                            contentColor = Negro
+                        )
                     ) {
-                        Text(
-                            if (cargando) "Comprobando..."
-                            else "Cambiar contraseña"
-                        )
+                        if (cargando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Negro,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("Comprobando...", fontWeight = FontWeight.Bold)
+                        } else {
+                            Text(
+                                text = "Continuar",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp
+                            )
+                        }
                     }
-
-                    if (error.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    if (mensaje.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = mensaje,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    TextButton(onClick = { navController.popBackStack()
-                    },modifier = Modifier.fillMaxWidth()) {
-                        Text(text = "Volver a iniciar sesión", color = Dorado,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.fillMaxWidth())
-                    }
-
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            TextButton(onClick = { navController.popBackStack() }) {
+                Text(
+                    text = "Volver a iniciar sesión",
+                    color = Dorado,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }

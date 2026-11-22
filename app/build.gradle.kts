@@ -3,13 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     id("com.google.gms.google-services")
-
 }
 
 android {
     namespace = "com.example.nuestraapp"
     compileSdk {
-        version = release(37){
+        version = release(37) {
             minorApiLevel = 1
         }
     }
@@ -30,17 +29,24 @@ android {
                 enable = false
             }
         }
+        debug {
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+        }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     buildFeatures {
         compose = true
     }
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
 
     // Retrofit + Gson para consumir API REST de Mercado Pago
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
@@ -57,16 +63,12 @@ dependencies {
     // Base de datos Firestore (para el menú dinámico)
     implementation("com.google.firebase:firebase-firestore-ktx")
 
-    // ------------------------------------------------------------------
     // Librería de Google Play Services (para la ventana de inicio de sesión con Google)
-    // ------------------------------------------------------------------
     implementation("com.google.android.gms:play-services-auth:21.0.0")
 
     implementation("androidx.compose.material:material-icons-core:1.7.8")
-
     implementation("com.airbnb.android:lottie-compose:6.3.0")
     implementation(libs.androidx.compose.material3.lint)
-
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

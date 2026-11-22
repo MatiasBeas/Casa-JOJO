@@ -1,20 +1,10 @@
 package com.example.nuestraapp.ui.theme.views
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -22,32 +12,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -57,13 +40,15 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.nuestraapp.R
 import com.example.nuestraapp.data.AppState
-import com.example.nuestraapp.ui.theme.theme.DoradoOscuro
+import com.example.nuestraapp.ui.theme.theme.Dorado
 import com.example.nuestraapp.ui.theme.theme.Negro
 import com.example.nuestraapp.ui.theme.theme.Superficie
 import com.example.nuestraapp.ui.theme.theme.TextoClaro
 import com.example.nuestraapp.utils.correoValido
 import com.example.nuestraapp.utils.validarNumero
 import kotlinx.coroutines.launch
+
+private val VerdeValido = Color(0xFF22C55E)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -73,22 +58,17 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
     var numero by remember { mutableStateOf("") }
     var contraseña by remember { mutableStateOf("") }
     var confirmarContraseña by remember { mutableStateOf("") }
+
     var error by remember { mutableStateOf("") }
     var errorNombre by remember { mutableStateOf("") }
     var errorCorreo by remember { mutableStateOf("") }
     var errorNumero by remember { mutableStateOf("") }
     var errorContraseña by remember { mutableStateOf("") }
     var errorConfirmar by remember { mutableStateOf("") }
-    var pestañaSeleccionada by remember { mutableStateOf("registro") }
-    var contraseñaEnfocada by remember { mutableStateOf(false) }
-    var confirmarContraseñaEnfocada by remember { mutableStateOf(false) }
-    var correoEnfocado by remember { mutableStateOf(false) }
-    var numeroEnfocado by remember { mutableStateOf(false) }
-    var nombreEnfocado by remember { mutableStateOf(false) }
+
     var contraseñaVisible by remember { mutableStateOf(false) }
     var confirmarVisible by remember { mutableStateOf(false) }
 
-    // Controladores de foco, desplazamiento y teclado
     val focusNombre = remember { FocusRequester() }
     val focusCorreo = remember { FocusRequester() }
     val focusNumero = remember { FocusRequester() }
@@ -104,6 +84,8 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
+    val coinciden = contraseña.length >= 4 && contraseña == confirmarContraseña
+
     fun enfocarCampo(focus: FocusRequester, bring: BringIntoViewRequester) {
         scope.launch { bring.bringIntoView() }
         focus.requestFocus()
@@ -111,107 +93,103 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
     }
 
     Scaffold(
-        containerColor = Negro,
-        contentWindowInsets = WindowInsets.safeDrawing
+        containerColor = Negro
     ) { innerPadding ->
-
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Negro)
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center
+                .imePadding()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            // Logo y lema
+            Image(
+                painter = painterResource(id = R.drawable.logo_jojo),
+                contentDescription = "Logo de La Casa JoJo",
+                modifier = Modifier.size(120.dp),
+                contentScale = ContentScale.Fit
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Almuerzos caseros, listos a tu hora",
+                color = TextoClaro.copy(alpha = 0.75f),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Tarjeta principal de registro
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, Dorado.copy(alpha = 0.35f)),
+                colors = CardDefaults.cardColors(containerColor = Superficie)
             ) {
-
-                Image(
-                    painter = painterResource(id = R.drawable.logo_jojo),
-                    contentDescription = "Logo de La Casa JoJo",
-                    modifier = Modifier.size(150.dp),
-                    contentScale = ContentScale.Fit
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Almuerzos caseros, listos a tu hora",
-                    color = TextoClaro,
-                    fontSize = 15.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            color = Superficie,
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .padding(24.dp),
+                        .padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-
+                    // Selector segmentado Iniciar sesión / Registrarse
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Superficie),
-                        verticalAlignment = Alignment.CenterVertically
+                            .background(Negro.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        TextButton(
-                            onClick = {
-                                pestañaSeleccionada = "login"
-                                navController.popBackStack()
-                            },
+                        Button(
+                            onClick = { navController.popBackStack() },
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (pestañaSeleccionada == "login") DoradoOscuro else Superficie
-                                )
+                                .height(40.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = TextoClaro.copy(alpha = 0.75f)
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                         ) {
                             Text(
                                 text = "Iniciar sesión",
-                                color = if (pestañaSeleccionada == "login") Negro else TextoClaro
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
                             )
                         }
 
-                        VerticalDivider(
-                            modifier = Modifier.height(28.dp),
-                            color = TextoClaro
-                        )
-
-                        TextButton(
-                            onClick = { pestañaSeleccionada = "registro" },
+                        Button(
+                            onClick = { },
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (pestañaSeleccionada == "registro") DoradoOscuro else Superficie
-                                )
+                                .height(40.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Dorado,
+                                contentColor = Negro
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                         ) {
                             Text(
                                 text = "Registrarse",
-                                color = if (pestañaSeleccionada == "registro") Negro else TextoClaro
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
-                    Text(
-                        text = "Nombre",
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-
+                    // Campo Nombre
                     OutlinedTextField(
                         value = nombre,
                         onValueChange = {
@@ -224,37 +202,30 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
                                 else -> ""
                             }
                         },
+                        label = { Text("Nombre completo") },
+                        placeholder = { Text("Ej: Juan Pérez") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = Dorado)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .bringIntoViewRequester(bringNombre)
-                            .focusRequester(focusNombre)
-                            .onFocusChanged {
-                                nombreEnfocado = it.isFocused
-                                if (it.isFocused && nombre.isBlank()) {
-                                    errorNombre = "El nombre es obligatorio"
-                                }
-                            },
+                            .focusRequester(focusNombre),
                         isError = errorNombre.isNotEmpty(),
                         supportingText = {
-                            if (errorNombre.isNotEmpty()) {
-                                Text(errorNombre)
-                            }
+                            if (errorNombre.isNotEmpty()) Text(errorNombre)
                         },
-                        placeholder = { Text("Ej: Juan Perez") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "Correo Electronico",
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Campo Correo
                     OutlinedTextField(
                         value = correo,
                         onValueChange = {
@@ -262,40 +233,34 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
                             error = ""
                             errorCorreo = when {
                                 it.isBlank() -> "El correo es obligatorio"
-                                !correoValido(it) -> "El formato de correo no es válido, solo usar [A-Za-z0-9._%+-]"
+                                !correoValido(it) -> "Formato inválido (ej: juan@correo.cl)"
                                 else -> ""
                             }
+                        },
+                        label = { Text("Correo electrónico") },
+                        placeholder = { Text("Ej: juanperez@correo.cl") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Email, contentDescription = null, tint = Dorado)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .bringIntoViewRequester(bringCorreo)
-                            .focusRequester(focusCorreo)
-                            .onFocusChanged {
-                                correoEnfocado = it.isFocused
-                                if (it.isFocused && correo.isBlank()) {
-                                    errorCorreo = "El correo es obligatorio"
-                                }
-                            },
+                            .focusRequester(focusCorreo),
                         isError = errorCorreo.isNotEmpty(),
                         supportingText = {
-                            if (errorCorreo.isNotEmpty()) {
-                                Text(errorCorreo)
-                            }
+                            if (errorCorreo.isNotEmpty()) Text(errorCorreo)
                         },
-                        placeholder = { Text("Ej: Juanperez@correo.cl") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        shape = RoundedCornerShape(12.dp)
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
+                        shape = RoundedCornerShape(14.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    Text(
-                        text = "Numero de Telefono",
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    // Campo Teléfono
                     OutlinedTextField(
                         value = numero,
                         onValueChange = {
@@ -303,40 +268,34 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
                             error = ""
                             errorNumero = when {
                                 it.isBlank() -> "El número es obligatorio"
-                                !validarNumero(it) -> "El número debe tener el formato +56912345678"
+                                !validarNumero(it) -> "Formato requerido: +56912345678"
                                 else -> ""
                             }
+                        },
+                        label = { Text("Teléfono celular") },
+                        placeholder = { Text("Ej: +56912345678") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Phone, contentDescription = null, tint = Dorado)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .bringIntoViewRequester(bringNumero)
-                            .focusRequester(focusNumero)
-                            .onFocusChanged {
-                                numeroEnfocado = it.isFocused
-                                if (it.isFocused && numero.isBlank()) {
-                                    errorNumero = "El número es obligatorio"
-                                }
-                            },
+                            .focusRequester(focusNumero),
                         isError = errorNumero.isNotEmpty(),
                         supportingText = {
-                            if (errorNumero.isNotEmpty()) {
-                                Text(errorNumero)
-                            }
+                            if (errorNumero.isNotEmpty()) Text(errorNumero)
                         },
-                        placeholder = { Text("Ej: +56912345678") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        shape = RoundedCornerShape(12.dp)
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone,
+                            imeAction = ImeAction.Next
+                        ),
+                        shape = RoundedCornerShape(14.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    Text(
-                        text = "Contraseña",
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    // Campo Contraseña
                     OutlinedTextField(
                         value = contraseña,
                         onValueChange = {
@@ -344,59 +303,57 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
                             error = ""
                             errorContraseña = when {
                                 it.isBlank() -> "La contraseña es obligatoria"
-                                it.length < 4 -> "La contraseña debe tener al menos 4 caracteres"
+                                it.length < 4 -> "Mínimo 4 caracteres"
                                 else -> ""
                             }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bringIntoViewRequester(bringContraseña)
-                            .focusRequester(focusContraseña)
-                            .onFocusChanged {
-                                contraseñaEnfocada = it.isFocused
-                                if (it.isFocused && contraseña.isBlank()) {
-                                    errorContraseña = "La contraseña es obligatoria"
+                            if (confirmarContraseña.isNotEmpty()) {
+                                errorConfirmar = if (confirmarContraseña != it) {
+                                    "Las contraseñas no coinciden"
+                                } else {
+                                    ""
                                 }
-                            },
-                        isError = errorContraseña.isNotEmpty(),
-                        supportingText = {
-                            if (errorContraseña.isNotEmpty()) {
-                                Text(errorContraseña)
                             }
                         },
-                        placeholder = { Text("Tu Contraseña") },
-                        singleLine = true,
-                        visualTransformation = if (contraseñaVisible)
-                            VisualTransformation.None
-                        else
-                            PasswordVisualTransformation(),
+                        label = { Text("Contraseña") },
+                        placeholder = { Text("Mínimo 4 caracteres") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = Dorado)
+                        },
                         trailingIcon = {
-                            IconButton(onClick = {
-                                contraseñaVisible = !contraseñaVisible
-                            }) {
+                            IconButton(onClick = { contraseñaVisible = !contraseñaVisible }) {
                                 Icon(
                                     imageVector = if (contraseñaVisible)
                                         Icons.Default.Visibility
                                     else
                                         Icons.Default.VisibilityOff,
-                                    contentDescription = "Mostrar u ocultar contraseña"
+                                    contentDescription = "Mostrar u ocultar contraseña",
+                                    tint = TextoClaro.copy(alpha = 0.7f)
                                 )
                             }
                         },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(bringContraseña)
+                            .focusRequester(focusContraseña),
+                        isError = errorContraseña.isNotEmpty(),
+                        supportingText = {
+                            if (errorContraseña.isNotEmpty()) Text(errorContraseña)
+                        },
+                        singleLine = true,
+                        visualTransformation = if (contraseñaVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    Text(
-                        text = "Confirmar Contraseña",
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    // Campo Confirmar Contraseña
                     OutlinedTextField(
                         value = confirmarContraseña,
                         onValueChange = {
@@ -408,51 +365,72 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
                                 else -> ""
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bringIntoViewRequester(bringConfirmar)
-                            .focusRequester(focusConfirmar)
-                            .onFocusChanged {
-                                confirmarContraseñaEnfocada = it.isFocused
-                                if (it.isFocused && confirmarContraseña.isBlank()) {
-                                    errorConfirmar = "Reescribir contraseña obligatorio"
-                                }
-                            },
-                        isError = errorConfirmar.isNotEmpty(),
-                        supportingText = {
-                            if (errorConfirmar.isNotEmpty()) {
-                                Text(errorConfirmar)
-                            }
-                        },
+                        label = { Text("Confirmar contraseña") },
                         placeholder = { Text("Repite tu contraseña") },
-                        singleLine = true,
-                        visualTransformation = if (confirmarVisible)
-                            VisualTransformation.None
-                        else
-                            PasswordVisualTransformation(),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (coinciden) Icons.Default.CheckCircle else Icons.Default.Lock,
+                                contentDescription = null,
+                                tint = if (coinciden) VerdeValido else Dorado
+                            )
+                        },
                         trailingIcon = {
-                            IconButton(onClick = {
-                                confirmarVisible = !confirmarVisible
-                            }) {
+                            IconButton(onClick = { confirmarVisible = !confirmarVisible }) {
                                 Icon(
                                     imageVector = if (confirmarVisible)
                                         Icons.Default.Visibility
                                     else
                                         Icons.Default.VisibilityOff,
-                                    contentDescription = "Mostrar u ocultar contraseña"
+                                    contentDescription = "Mostrar u ocultar contraseña",
+                                    tint = TextoClaro.copy(alpha = 0.7f)
                                 )
                             }
                         },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(bringConfirmar)
+                            .focusRequester(focusConfirmar),
+                        isError = errorConfirmar.isNotEmpty(),
+                        supportingText = {
+                            if (errorConfirmar.isNotEmpty()) {
+                                Text(errorConfirmar)
+                            } else if (coinciden) {
+                                Text("Las contraseñas coinciden", color = VerdeValido)
+                            }
+                        },
+                        singleLine = true,
+                        visualTransformation = if (confirmarVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Banner de error general
                     if (error.isNotEmpty()) {
-                        Text(error, color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(2.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
+
+                    // Botón principal Crear cuenta
                     Button(
                         onClick = {
                             val nombreLimpio = nombre.trim()
@@ -537,12 +515,25 @@ fun RegistroScreen(navController: NavController, appState: AppState) {
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Dorado,
+                            contentColor = Negro
+                        )
                     ) {
-                        Text("Crear Cuenta")
+                        Text(
+                            text = "Crear cuenta",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp
+                        )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

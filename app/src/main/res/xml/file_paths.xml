@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="cierres" path="cierres/" />
+    <cache-path name="camara_temp" path="camara_temp/" />
 </paths>

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +60,7 @@ fun MenuScreen(navController: NavController, appState: AppState) {
     var fotoAmpliada by remember { mutableStateOf<FotoGaleria?>(null) }
 
     val preciosDisponibles = appState.platos.map { it.precio }.distinct().sorted()
-    val fotosGaleria = appState.galeria.toList()
+    val fotosDelDia = appState.galeria.filter { it.esDelDia }
     val platoObjeto = appState.platos.find { it.nombre == platoElegido }
 
     // Visor ampliado al tocar una foto de la galería
@@ -159,7 +160,7 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                                         } else {
                                             append("Sin agregados")
                                         }
-                                        append(" · $ensalada")
+                                        append(" · ${ensalada ?: "Sin ensalada"}")
                                     }
                                     Text(
                                         text = detalleSub,
@@ -240,14 +241,63 @@ fun MenuScreen(navController: NavController, appState: AppState) {
                 }
             }
 
-            // Carrusel alto con animación automática y deslizamiento manual
-            if (fotosGaleria.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(4.dp))
+            // Carrusel con fotos marcadas "Del día" o acceso compacto si no hay fotos hoy
+            item {
+                Spacer(Modifier.height(4.dp))
+                if (fotosDelDia.isNotEmpty()) {
                     CarruselGaleria(
-                        fotos = fotosGaleria,
-                        onFotoClick = { fotoAmpliada = it }
+                        fotos = fotosDelDia,
+                        onFotoClick = { fotoAmpliada = it },
+                        onVerTodasClick = { navController.navigate("galeria_cliente") }
                     )
+                } else {
+                    Card(
+                        onClick = { navController.navigate("galeria_cliente") },
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Dorado.copy(alpha = 0.35f)),
+                        colors = CardDefaults.cardColors(containerColor = Superficie),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoLibrary,
+                                contentDescription = null,
+                                tint = Dorado,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Galería de preparaciones",
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextoClaro,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = "Conoce nuestros platos caseros",
+                                    fontSize = 12.sp,
+                                    color = TextoClaro.copy(alpha = 0.65f)
+                                )
+                            }
+                            Surface(
+                                color = Dorado,
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Text(
+                                    text = "Ver galería →",
+                                    color = Negro,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -458,7 +508,8 @@ fun MenuScreen(navController: NavController, appState: AppState) {
 @Composable
 private fun CarruselGaleria(
     fotos: List<FotoGaleria>,
-    onFotoClick: (FotoGaleria) -> Unit
+    onFotoClick: (FotoGaleria) -> Unit,
+    onVerTodasClick: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { fotos.size })
 
@@ -537,7 +588,7 @@ private fun CarruselGaleria(
                 }
             }
 
-            // Etiqueta superior discreta
+            // Etiqueta superior izquierda
             Surface(
                 color = Color.Black.copy(alpha = 0.55f),
                 shape = RoundedCornerShape(20.dp),
@@ -546,11 +597,29 @@ private fun CarruselGaleria(
                     .padding(12.dp)
             ) {
                 Text(
-                    text = "NUESTRAS PREPARACIONES",
+                    text = "DESTACADOS DEL DÍA",
                     color = Dorado,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.8.sp,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+
+            // Botón superior derecho hacia la galería completa
+            Surface(
+                color = Dorado,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .clickable { onVerTodasClick() }
+            ) {
+                Text(
+                    text = "Ver galería →",
+                    color = Negro,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
@@ -609,7 +678,6 @@ fun TarjetaOpcion(
                 .padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Indicador visual personalizado (más limpio que el RadioButton/Checkbox genérico)
             Box(
                 modifier = Modifier
                     .size(22.dp)

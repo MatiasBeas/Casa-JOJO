@@ -16,6 +16,7 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,7 +33,8 @@ data class Usuario(
 data class FotoGaleria(
     val id: String,
     val titulo: String,
-    val imagenBase64: String
+    val imagenBase64: String,
+    val esDelDia: Boolean = false
 )
 
 data class Plato(
@@ -400,7 +402,8 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
                     val id = doc.getString("id") ?: doc.id
                     val titulo = doc.getString("titulo") ?: ""
                     val base64 = doc.getString("imagenBase64") ?: return@mapNotNull null
-                    FotoGaleria(id = id, titulo = titulo, imagenBase64 = base64)
+                    val esDelDia = doc.getBoolean("esDelDia") ?: false
+                    FotoGaleria(id = id, titulo = titulo, imagenBase64 = base64, esDelDia = esDelDia)
                 }.sortedByDescending { it.id }
 
                 galeria.clear()
@@ -546,6 +549,7 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
             "nombre" to nombre,
             "correo" to correo,
             "numero" to numero,
+            "password" to contraseña,
             "proveedor" to "local",
             "esOperador" to false
         )
@@ -730,7 +734,32 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
     }
 
     suspend fun validarCorreoRecuperacion(correo: String): Boolean {
-        return db.usuarioDao().correoRegistrado(correo.trim())
+        val correoLimpio = correo.trim()
+        if (correoLimpio.isEmpty() || correoLimpio == CORREO_OPERADOR) return false
+
+        // 1. Revisamos primero en Room (base local)
+        if (db.usuarioDao().correoRegistrado(correoLimpio)) return true
+
+        // 2. Si no está en Room (ej. otro dispositivo), buscamos en Firestore
+        return try {
+            val doc = firestore.collection("usuarios").document(correoLimpio).get().await()
+            if (doc.exists() && (doc.getString("proveedor") ?: "local") == "local") {
+                val nombre = doc.getString("nombre") ?: "Usuario"
+                val numero = doc.getString("numero") ?: ""
+                val passwordNube = doc.getString("password") ?: ""
+
+                // Cacheamos en Room para permitir el cambio de clave también offline
+                db.usuarioDao().insertar(UsuarioEntity(correoLimpio, passwordNube, numero, nombre))
+                if (usuarios.none { it.email == correoLimpio }) {
+                    usuarios.add(Usuario(correoLimpio, passwordNube, numero, nombre, "local"))
+                }
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            false
+        }
     }
 
     suspend fun cambiarContraseña(
@@ -738,6 +767,7 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
         nuevaContraseña: String
     ): Boolean {
         val correoLimpio = correo.trim()
+        if (correoLimpio.isEmpty() || correoLimpio == CORREO_OPERADOR) return false
 
         val filasActualizadas = db.usuarioDao().cambiarContraseña(
             correo = correoLimpio,
@@ -749,6 +779,18 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
             if (indice != -1) {
                 usuarios[indice] = usuarios[indice].copy(password = nuevaContraseña)
             }
+            if (usuarioActual?.email == correoLimpio) {
+                usuarioActual = usuarioActual?.copy(password = nuevaContraseña)
+            }
+
+            // Respaldamos también en Firestore
+            try {
+                firestore.collection("usuarios").document(correoLimpio)
+                    .set(mapOf("password" to nuevaContraseña), SetOptions.merge())
+                    .await()
+            } catch (_: Exception) {
+                // Si no hay conexión, Room ya guardó el cambio localmente
+            }
             return true
         }
         return false
@@ -757,13 +799,14 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
     fun agregarFotoGaleria(titulo: String, imagenBase64: String) {
         val id = System.currentTimeMillis().toString()
         val tituloLimpio = titulo.trim()
-        val nueva = FotoGaleria(id = id, titulo = tituloLimpio, imagenBase64 = imagenBase64)
+        val nueva = FotoGaleria(id = id, titulo = tituloLimpio, imagenBase64 = imagenBase64, esDelDia = true)
         galeria.add(0, nueva)
 
         val datos = hashMapOf(
             "id" to id,
             "titulo" to tituloLimpio,
-            "imagenBase64" to imagenBase64
+            "imagenBase64" to imagenBase64,
+            "esDelDia" to true
         )
         firestore.collection("galeria").document(id).set(datos)
     }
@@ -774,16 +817,25 @@ class AppState(private val db: AppDataBase, private val prefs: SharedPreferences
 
         imagenesBase64.forEachIndexed { index, base64 ->
             val id = (baseTime + index).toString()
-            val nueva = FotoGaleria(id = id, titulo = tituloLimpio, imagenBase64 = base64)
+            val nueva = FotoGaleria(id = id, titulo = tituloLimpio, imagenBase64 = base64, esDelDia = true)
             galeria.add(0, nueva)
 
             val datos = hashMapOf(
                 "id" to id,
                 "titulo" to tituloLimpio,
-                "imagenBase64" to base64
+                "imagenBase64" to base64,
+                "esDelDia" to true
             )
             firestore.collection("galeria").document(id).set(datos)
         }
+    }
+
+    fun alternarFotoDelDia(id: String, nuevoEstado: Boolean) {
+        val index = galeria.indexOfFirst { it.id == id }
+        if (index != -1) {
+            galeria[index] = galeria[index].copy(esDelDia = nuevoEstado)
+        }
+        firestore.collection("galeria").document(id).update("esDelDia", nuevoEstado)
     }
 
     fun eliminarFotoGaleria(id: String) {

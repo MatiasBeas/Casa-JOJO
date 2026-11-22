@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +40,8 @@ import com.example.nuestraapp.ui.theme.theme.Superficie
 import com.example.nuestraapp.ui.theme.theme.TextoClaro
 import kotlinx.coroutines.launch
 
+private val VerdeActivo = Color(0xFF22C55E)
+
 private fun dinero(n: Int) = "\$" + "%,d".format(n).replace(",", ".")
 
 @Composable
@@ -43,6 +49,7 @@ private fun BarraProgreso(estados: List<String>, actual: Int) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         estados.forEachIndexed { i, estado ->
             val alcanzado = i <= actual
+            val esActual = i == actual
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -62,16 +69,25 @@ private fun BarraProgreso(estados: List<String>, actual: Int) {
                     )
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
+                            .size(28.dp)
                             .background(if (alcanzado) Dorado else GrisOscuro, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            if (i < actual || actual == estados.lastIndex) "✓" else "${i + 1}",
-                            color = if (alcanzado) Negro else TextoClaro,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (i < actual || actual == estados.lastIndex) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = Negro,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "${i + 1}",
+                                color = if (alcanzado) Negro else TextoClaro,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -88,10 +104,16 @@ private fun BarraProgreso(estados: List<String>, actual: Int) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    estado,
+                    text = estado,
                     fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = if (esActual) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
-                    color = if (alcanzado) TextoClaro else TextoClaro.copy(alpha = 0.5f)
+                    color = when {
+                        esActual -> Dorado
+                        alcanzado -> TextoClaro
+                        else -> TextoClaro.copy(alpha = 0.45f)
+                    }
                 )
             }
         }
@@ -108,6 +130,7 @@ private fun TarjetaPedidoActivo(
 ) {
     val pasoActual = estados.indexOfFirst { it.equals(pedido.estado, ignoreCase = true) }
         .coerceAtLeast(0)
+    val esListo = pedido.estado.equals("Listo para Retiro", ignoreCase = true)
     val esMercadoPagoPendiente = !pedido.pagado &&
             pedido.pago.contains("Mercado Pago", ignoreCase = true)
     val puedeCancelar = !pedido.pagado &&
@@ -115,87 +138,162 @@ private fun TarjetaPedidoActivo(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            width = if (esListo) 1.5.dp else 1.dp,
+            color = if (esListo) VerdeActivo else Dorado.copy(alpha = 0.35f)
+        ),
         colors = CardDefaults.cardColors(containerColor = Superficie)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Cabecera: N° Pedido + Estado de Pago
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Pedido #${pedido.id}",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "PEDIDO #${pedido.id}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.8.sp,
+                    color = TextoClaro.copy(alpha = 0.65f),
                     modifier = Modifier.weight(1f)
                 )
+                Surface(
+                    color = if (pedido.pagado) VerdeActivo.copy(alpha = 0.16f)
+                    else MaterialTheme.colorScheme.error.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (pedido.pagado) VerdeActivo.copy(alpha = 0.5f)
+                        else MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Text(
+                        text = if (pedido.pagado) "Pagado" else "Pendiente de pago",
+                        color = if (pedido.pagado) VerdeActivo else MaterialTheme.colorScheme.error,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // Plato y detalle
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    if (pedido.pagado) "Pagado" else "Pendiente de Pago",
-                    color = if (pedido.pagado) Negro else Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .background(
-                            if (pedido.pagado) Color(0xFF22C55E)
-                            else MaterialTheme.colorScheme.error,
-                            RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                    text = "${pedido.cantidad}× ${pedido.plato}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Dorado
+                )
+                Text(
+                    text = pedido.detalle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextoClaro.copy(alpha = 0.85f)
                 )
             }
 
-            Text(
-                "${pedido.cantidad}× ${pedido.plato}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text(pedido.detalle)
-            Text(
-                "Retiro a las ${pedido.hora}",
-                color = Dorado,
-                fontWeight = FontWeight.Bold
-            )
-            if (pedido.notas.isNotEmpty()) {
-                Text("Nota: ${pedido.notas}", style = MaterialTheme.typography.bodySmall)
+            // Chip Hora de retiro + Total
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = Dorado.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AccessTime,
+                            contentDescription = null,
+                            tint = Dorado,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = "Retiro ${pedido.hora} hrs",
+                            color = Dorado,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "${dinero(pedido.total)} · ${pedido.pago}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextoClaro.copy(alpha = 0.75f)
+                )
             }
-            Text(
-                "Total: ${dinero(pedido.total)}  ·  ${pedido.pago}",
-                style = MaterialTheme.typography.bodyMedium
-            )
+
+            if (pedido.notas.isNotEmpty()) {
+                Surface(
+                    color = Negro.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Nota: ${pedido.notas}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextoClaro.copy(alpha = 0.8f),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
 
             if (esMercadoPagoPendiente) {
                 Button(
                     onClick = onReintentarPago,
                     enabled = !pagandoEstePedido,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Dorado,
                         contentColor = Negro
                     )
                 ) {
-                    Text(
-                        if (pagandoEstePedido) "Conectando con Mercado Pago..."
-                        else "Completar pago con Mercado Pago",
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (pagandoEstePedido) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Negro,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Conectando con Mercado Pago...", fontWeight = FontWeight.Bold)
+                    } else {
+                        Text(
+                            "Completar pago con Mercado Pago",
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            HorizontalDivider(color = TextoClaro.copy(alpha = 0.08f))
+
             BarraProgreso(estados, pasoActual)
 
             if (puedeCancelar) {
-                Spacer(Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = onCancelar,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
                 ) {
                     Text(
                         "Cancelar pedido",
                         color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -213,58 +311,82 @@ private fun TarjetaPedidoHistorial(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, TextoClaro.copy(alpha = 0.08f)),
         colors = CardDefaults.cardColors(containerColor = Superficie)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Pedido #${pedido.id} · Retiro ${pedido.hora}",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    if (fueCancelado) "Cancelado" else "Entregado",
-                    color = if (fueCancelado) Color.White else Negro,
+                    text = "PEDIDO #${pedido.id} · ${pedido.hora} HRS",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .background(
-                            if (fueCancelado) MaterialTheme.colorScheme.error else Color(0xFF22C55E),
-                            RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                    color = TextoClaro.copy(alpha = 0.6f),
+                    modifier = Modifier.weight(1f)
                 )
+                Surface(
+                    color = if (fueCancelado) MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
+                    else VerdeActivo.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text(
+                        text = if (fueCancelado) "Cancelado" else "Entregado",
+                        color = if (fueCancelado) MaterialTheme.colorScheme.error else VerdeActivo,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                    )
+                }
             }
 
             Text(
-                "${pedido.cantidad}× ${pedido.plato}",
+                text = "${pedido.cantidad}× ${pedido.plato}",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold,
+                color = TextoClaro
             )
-            Text(pedido.detalle, style = MaterialTheme.typography.bodySmall)
+
             Text(
-                "Total: ${dinero(pedido.total)}  ·  ${pedido.pago}",
+                text = pedido.detalle,
                 style = MaterialTheme.typography.bodySmall,
+                color = TextoClaro.copy(alpha = 0.7f)
+            )
+
+            Text(
+                text = "Total: ${dinero(pedido.total)} · ${pedido.pago}",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
                 color = Dorado
             )
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
 
             OutlinedButton(
                 onClick = onRepetir,
                 enabled = disponibleHoy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, if (disponibleHoy) Dorado else GrisOscuro)
             ) {
+                if (disponibleHoy) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        tint = Dorado,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(
-                    if (disponibleHoy) "Volver a pedir" else "No disponible en el menú de hoy",
-                    color = if (disponibleHoy) Dorado else TextoClaro.copy(alpha = 0.5f),
-                    fontWeight = FontWeight.Bold
+                    text = if (disponibleHoy) "Volver a pedir" else "No disponible en el menú de hoy",
+                    color = if (disponibleHoy) Dorado else TextoClaro.copy(alpha = 0.45f),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
                 )
             }
         }
@@ -318,30 +440,45 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
     }
 
     Scaffold(
+        containerColor = Negro,
         bottomBar = { BarraNavegacion(navController) }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Spacer(Modifier.height(14.dp))
+
+            // Encabezado unificado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Mis pedidos", style = MaterialTheme.typography.headlineMedium)
-                    Text("Seguimiento e historial en vivo", color = Dorado)
+                    Text(
+                        text = "Mis pedidos",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "Seguimiento e historial en vivo",
+                        fontSize = 13.sp,
+                        color = Dorado
+                    )
                 }
                 LogoPequeno()
             }
 
-            // Selector de pestañas: En curso / Historial
+            // Selector de pestañas en cápsula: En curso / Historial
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Superficie, RoundedCornerShape(14.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 val opciones = listOf(
                     "En curso (${pedidosActivos.size})",
@@ -351,14 +488,21 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
                     val activo = tabSeleccionada == index
                     Button(
                         onClick = { tabSeleccionada = index },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (activo) Dorado else Superficie,
-                            contentColor = if (activo) Negro else TextoClaro
-                        )
+                            containerColor = if (activo) Dorado else Color.Transparent,
+                            contentColor = if (activo) Negro else TextoClaro.copy(alpha = 0.75f)
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
-                        Text(titulo, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            text = titulo,
+                            fontWeight = if (activo) FontWeight.ExtraBold else FontWeight.Medium,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
@@ -384,17 +528,26 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
                             LottieAnimation(
                                 composition = composition,
                                 progress = { progress },
-                                modifier = Modifier.size(200.dp)
+                                modifier = Modifier.size(190.dp)
                             )
                         } else {
                             CircularProgressIndicator(color = Dorado)
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            "No tienes pedidos en curso",
+                            text = "No tienes pedidos en curso",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Cuando pidas tu almuerzo podrás seguir aquí cada etapa en tiempo real.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextoClaro.copy(alpha = 0.65f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 24.dp)
                         )
                     }
                 } else {
@@ -465,7 +618,7 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "Aún no tienes pedidos entregados",
+                            text = "Aún no tienes pedidos entregados",
                             style = MaterialTheme.typography.titleMedium,
                             color = TextoClaro.copy(alpha = 0.7f),
                             textAlign = TextAlign.Center
@@ -506,8 +659,10 @@ fun SeguimientoScreen(navController: NavController, appState: AppState) {
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Dorado, contentColor = Negro)
             ) {
-                Text("Hacer otro pedido", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Hacer otro pedido", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
             }
+
+            Spacer(Modifier.height(4.dp))
         }
     }
 }
