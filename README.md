@@ -56,11 +56,3 @@ La app conecta en tiempo real a los clientes con el administrador del local:
    - **Contraseña:** `fjNJeEVMoe`
 5. **Confirmar el pago:** Una vez dentro con la cuenta de prueba, selecciona el medio de pago disponible en la cuenta (saldo de prueba o tarjeta preguardada) y presiona **Pagar**. Cuando el pago sea aprobado, vuelve a **Casa JOJO** y la orden quedara registrada automaticamente en Firestore.
 6. **Ver estado del pedido:** Entra a la pestana **Seguimiento** para revisar tu historial y ver en tiempo real cuando tu pedido pase a estar listo para retiro (ademas te llegara una notificacion al celular).
-
-### Como usar la app como Administrador
-- **Acceso al panel administrativo:** Para entrar con perfil de operador/administrador, inicia sesion en la pantalla principal usando las siguientes credenciales registradas en Firebase:
-  - **Correo:** operador@lacasajojo.cl
-  - **Contraseña:** jojo2026
-- **Agregar o editar platos:** Entra al panel de administracion, llena los datos del plato, su stock y marca el switch de **Plato del dia** si quieres que salga destacado arriba.
-- **Subir fotos del local:** En la seccion de galeria del operador puedes usar **Tomar foto** (abre la camara) o elegir una imagen de tu telefono para publicarla.
-- **Atender pedidos y descargar reportes:** En la vista de pedidos del administrador puedes ir cambiando el estado de cada orden segun avance en cocina, y presionar **Exportar CSV** cuando necesites bajar el respaldo de ventas.
